@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="zh-CN" id="page-top"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="TeeWeave 中文文档。安装、调整、编写 DDNet 插件，学习 Luau 脚本和 C++ SDK。">
+<title>权限、依赖与冲突 · TeeWeave 文档</title>
+<link rel="icon" type="image/svg+xml" href="mark.svg"><link rel="stylesheet" href="site.css">
+<script src="search.js" defer></script><script src="site.js" defer></script>
+</head><body class="reader"><a href="#main" class="skip">跳至正文</a>
+<header><div class="top">
+<a class="brand" href="index.html"><img src="mark.svg" width="36" height="36" alt="">TeeWeave <span>文档</span></a>
+<nav class="primary-nav" aria-label="快捷入口">
+<a href="install.html">玩家指南</a><a href="first-mod.html">插件教程</a>
+<a href="reference.html">接口速查</a><a href="options.html#designer">速度表配置器</a></nav>
+<button type="button" id="find" aria-label="搜索文档" aria-keyshortcuts="Control+k Meta+k">
+<svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>
+<span>搜索文档</span><kbd>Ctrl K</kbd></button>
+<button id="menu" type="button" aria-controls="contents" aria-expanded="false" aria-label="目录">
+<svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button></div></header>
+<div class="layout"><nav id="contents" aria-label="文档目录"><div><h2>了解 TeeWeave</h2><a href="project.html">TeeWeave 如何工作</a><a href="install.html">安装、启用与调整效果</a><a href="examples.html">五份参考插件怎么用</a><a href="trust.html" aria-current="page">权限、依赖与冲突</a></div><div><h2>编写 Luau 插件</h2><a href="first-mod.html">从零写第一个插件</a><a href="options.html">给插件做参数面板</a><a href="ai.html">让 AI 帮你写插件</a><a href="sharing.html">让两个插件一起工作</a></div><div><h2>原生开发</h2><a href="native.html">从零编译一个 C++ 插件</a><a href="rendering.html">渲染、视角与底层扩展</a></div><div><h2>查阅和排错</h2><a href="reference.html">Luau 接口速查</a><a href="troubleshooting.html">插件没有生效怎么办</a></div></nav><main id="main"><div class="trail"><a href="index.html">文档</a> / 了解 TeeWeave</div>
+<article><h1 id="权限依赖与冲突">权限、依赖与冲突</h1>
+<p>安装前先看文件类型、作者、依赖和权限。TeeWeave 把「启用」「授权」「信任原生代码」分开处理。打开一个脚本不会自动批准它请求的额外能力。</p>
+<h2 id="两种信任决定">两种信任决定</h2>
+<div class="wide" tabindex="0"><table>
+<thead>
+<tr>
+<th>收到什么</th>
+<th>开启前要知道什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>单个官方 Luau 运行时脚本</td>
+<td>在进程内独立 VM 执行。默认可用部分游戏数据、公开聊天、绘制、地图查询、标准参数和自己的存储。官方环境没有开放任意系统文件、通用网络和系统命令接口。</td>
+</tr>
+<tr>
+<td>原生 DLL</td>
+<td>被 Windows 装入游戏进程后拥有该进程的系统权限。能读取文件、联网或影响整个客户端。即使只声称提供一个计算函数也要单独核验。</td>
+</tr>
+<tr>
+<td>第三方脚本运行时</td>
+<td>先信任运行时 DLL，再为具体脚本授予 <code>runtime.运行时ID</code>。该语言的隔离强度由运行时作者实现。</td>
+</tr>
+</tbody>
+</table></div>
+<p>官方 Luau 环境也无法承诺绝对安全。脚本可以消耗资源、画误导性内容，或在授权后发出操作。及时停用行为异常的插件。安装原生 DLL 后，宿主无法代替操作系统强制约束它。</p>
+<h2 id="脚本能申请什么">脚本能申请什么</h2>
+<div class="wide" tabindex="0"><table>
+<thead>
+<tr>
+<th>名称</th>
+<th>作用</th>
+<th>需要留意</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>game.input</code></td>
+<td>游戏按键事件、按键状态和玩家绑定动作</td>
+<td>游戏拥有输入时才提供。聊天、菜单、控制台和其他文本输入受限制</td>
+</tr>
+<tr>
+<td><code>game.weapon</code></td>
+<td>请求切换为 1 至 5 号武器</td>
+<td>允许插件按逻辑主动触发，实际结果取决于游戏状态</td>
+</tr>
+<tr>
+<td><code>chat.send</code></td>
+<td>发送普通公开消息</td>
+<td>每秒最多一条，不接受以斜杠开头的命令</td>
+</tr>
+<tr>
+<td><code>chat.team</code></td>
+<td>接收队聊</td>
+<td>可能包含只想给队友看的内容</td>
+</tr>
+<tr>
+<td><code>chat.whisper</code></td>
+<td>接收私聊</td>
+<td>只给确实需要且可信的脚本</td>
+</tr>
+<tr>
+<td><code>audio.output</code></td>
+<td>最近一次游戏混音的左右声道峰值</td>
+<td>不含麦克风和其他应用</td>
+</tr>
+<tr>
+<td><code>audio.samples</code></td>
+<td>申请游戏混音的短采样窗口</td>
+<td>比峰值包含更多数据，按需授权</td>
+</tr>
+<tr>
+<td><code>config.overlay</code></td>
+<td>在绘制期临时覆盖受支持的视觉配置</td>
+<td>改动可影响其他显示，玩家手动调整优先</td>
+</tr>
+</tbody>
+</table></div>
+<p>角色速度、当前游戏操作的汇总数值、公开消息和已收到的快照属于基础能力。勿把「未申请权限」理解为「无法看见任何游戏信息」。第三方服务还可以声明自己的权限名。调用翻译服务和向脚本开放任意网络是两件事。当前官方接口未提供通用联网函数。</p>
+<h2 id="授权和撤销">授权和撤销</h2>
+<ol>
+<li>在管理页选中脚本，查看底部的请求和依赖。多个请求使用左右箭头切换。</li>
+<li>点「查看并授权」。在宿主弹窗里核对脚本 ID、权限用途和风险。不确定时可以取消。</li>
+<li>授权后，相关实例在安全的帧边界重新建立。文件内容变化后旧授权失效。</li>
+<li>要撤销时，在同一位置选择对应权限并撤销。已经发出的消息和已经发生的操作无法撤回。</li>
+<li>原生 DLL 只能从命令行信任。用 <code>twctl.exe info 插件ID</code> 查看来源和摘要。若独立核对后决定信任，再用 <code>twctl.exe trust 插件ID</code>。不要把授权记录、账号和个人配置发给陌生人。</li>
+</ol>
+<h2 id="写出能在未授权时运行的插件">写出能在未授权时运行的插件</h2>
+<p>在文件头声明 <code>-- permissions=game.input</code>。加载时先判断 <code>weave.allowed("game.input")</code>，只有获准才注册相关事件。下面只响应玩家主动绑定的具名动作，未授权时仍能加载。</p>
+<div class="snippet"><div class="code-bar"><span>toggle.luau</span><a href="samples/toggle.luau" download>下载 ↓</a><button type="button" class="copy">复制</button></div><pre tabindex="0"><code><span class="c1">-- id=learn.toggle</span>
+<span class="c1">-- name=按键显示练习</span>
+<span class="c1">-- permissions=game.input</span>
+
+<span class="kd">local</span><span class="w"> </span><span class="nv">show</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
+<span class="kr">if</span><span class="w"> </span><span class="nv">weave</span><span class="p">.</span><span class="nf">allowed</span><span class="p">(</span><span class="s2">&quot;game.input&quot;</span><span class="p">)</span><span class="w"> </span><span class="kr">then</span>
+<span class="w">    </span><span class="nv">weave</span><span class="p">.</span><span class="nf">on</span><span class="p">(</span><span class="s2">&quot;game.action&quot;</span><span class="p">,</span><span class="w"> </span><span class="kr">function</span><span class="p">(</span><span class="nv">action</span><span class="p">,</span><span class="w"> </span><span class="nv">pressed</span><span class="p">)</span>
+<span class="w">        </span><span class="kr">if</span><span class="w"> </span><span class="nv">action</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">&quot;learn.toggle&quot;</span><span class="w"> </span><span class="ow">and</span><span class="w"> </span><span class="nv">pressed</span><span class="w"> </span><span class="kr">then</span><span class="w"> </span><span class="nv">show</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">not</span><span class="w"> </span><span class="nv">show</span><span class="w"> </span><span class="kr">end</span>
+<span class="w">    </span><span class="kr">end</span><span class="p">)</span>
+<span class="kr">end</span>
+
+<span class="nv">weave</span><span class="p">.</span><span class="nf">on</span><span class="p">(</span><span class="s2">&quot;hud.draw&quot;</span><span class="p">,</span><span class="w"> </span><span class="kr">function</span><span class="p">(</span><span class="nv">w</span><span class="p">,</span><span class="w"> </span><span class="nv">h</span><span class="p">)</span>
+<span class="w">    </span><span class="kr">if</span><span class="w"> </span><span class="nv">show</span><span class="w"> </span><span class="kr">then</span><span class="w"> </span><span class="nv">weave</span><span class="p">.</span><span class="py">draw</span><span class="p">.</span><span class="nf">text</span><span class="p">(</span><span class="mi">12</span><span class="p">,</span><span class="w"> </span><span class="mi">180</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;自定义标记&quot;</span><span class="p">,</span><span class="w"> </span><span class="mh">0xFFFFFFFF</span><span class="p">)</span><span class="w"> </span><span class="kr">end</span>
+<span class="kr">end</span><span class="p">)</span>
+</code></pre></div>
+<p>先在 F1 输入 <code>bind f8</code> 查看原有绑定。只在该键未占用或已经记下原命令时执行 <code>bind f8 "+tw_action learn.toggle"</code>。进入游戏后，获得授权的示例会在每次按下 F8 时切换显示。测试完恢复原命令。若此前为空，执行 <code>unbind f8</code>。这条键位由玩家自己设置，禁用插件不会删除玩家的绑定。</p>
+<h2 id="依赖与替换如何处理">依赖与替换如何处理</h2>
+<div class="wide" tabindex="0"><table>
+<thead>
+<tr>
+<th>冲突</th>
+<th>宿主行为</th>
+<th>玩家处理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>同一个 ID 有两份文件</td>
+<td>冲突的实例无法正常加载</td>
+<td>把旧版、备份移出 mods</td>
+</tr>
+<tr>
+<td>缺依赖、依赖关闭、循环依赖</td>
+<td>阻止受影响的实例，其他插件继续运行</td>
+<td>启用提供者或让作者拆开环</td>
+</tr>
+<tr>
+<td>两个插件在同一绘制阶段叠加</td>
+<td>都可能绘制，图形可能互相覆盖</td>
+<td>调整位置或关闭其中之一</td>
+</tr>
+<tr>
+<td>多个插件替换同一个 HUD、计分板或地图</td>
+<td>沿用有效的显式选择，无有效选择时回原版</td>
+<td>在管理页选择保留者，或固定原版</td>
+</tr>
+<tr>
+<td>只有一个可用替换者</td>
+<td>自动模式下可直接接管</td>
+<td>要始终显示原版就选择原版</td>
+</tr>
+<tr>
+<td>多个插件尝试覆盖同一个受支持配置项</td>
+<td>同时只有一个有效持有者。玩家改变原值后自己的设置优先</td>
+<td>检查插件说明，关闭冲突项后重试</td>
+</tr>
+<tr>
+<td>多个插件依赖同一个快捷键</td>
+<td>由玩家设置的 DDNet 绑定决定实际发送的动作。多个监听者可以响应同名动作</td>
+<td>给动作名加上自己的 ID 前缀，避免同名</td>
+</tr>
+<tr>
+<td>图形后端选择变化</td>
+<td>已运行的后端在退出前保留</td>
+<td>核对信任和构建标识后重启</td>
+</tr>
+</tbody>
+</table></div>
+<p>可替换槽位为 <code>hud</code>、<code>scoreboard</code>、<code>map</code> 和 <code>backend</code>。如果之前指定的提供者不可用，宿主回到原版。<code>original</code> 固定原版，<code>auto</code> 清除显式偏好。通过命令行修改策略后，再刷新客户端或重启。图形后端一定要重启。</p>
+<h2 id="限制和故障恢复">限制和故障恢复</h2>
+<p>当前 Luau 预览将源码限制为每份 1 MiB，单 VM 堆上限为 16 MiB，客户端内 Luau 堆合计上限为 256 MiB。这些数字不包含客户端原生资源和显存。初始化和普通回调分别有约 100 ms 和 20 ms 的执行检查预算。检查发生在运行时中断点，无法保证准时抢占底层调用。</p>
+<p>每个插件的私有存储最多 128 个键，总容量约 64 KiB，含编码和索引开销。标准参数占用其中一个键。存储由 ID 和内容摘要区分，换脚本后不会沿用旧作者的数据。</p>
+<p>脚本错误可导致该实例及依赖它的插件停止。修正代码后刷新，或执行 <code>tw_reload</code>。如果某个 DLL 让客户端启动就退出，先在客户端关闭时把这个包移出 mods，使用干净副本验证，再检查构建与信任。</p></article><nav class="pager" aria-label="相邻章节"><a href="examples.html">← 五份参考插件怎么用</a><a href="first-mod.html">从零写第一个插件 →</a></nav></main>
+<aside><nav aria-label="本页目录"><b>本页内容</b><a href="#两种信任决定">两种信任决定</a><a href="#脚本能申请什么">脚本能申请什么</a><a href="#授权和撤销">授权和撤销</a><a href="#写出能在未授权时运行的插件">写出能在未授权时运行的插件</a><a href="#依赖与替换如何处理">依赖与替换如何处理</a><a href="#限制和故障恢复">限制和故障恢复</a></nav></aside></div>
+<footer><div><small>TeeWeave　/　Windows x64　·　DDNet 20.3　·　SDK ABI 1.0</small>
+<a href="#page-top">回到顶部 ↑</a></div></footer><dialog id="search" aria-label="搜索文档">
+<form method="dialog"><label for="query">搜索文档</label><button aria-label="关闭搜索">Esc</button></form>
+<input id="query" type="search" placeholder="输入功能、命令或接口名称…" autocomplete="off" autofocus>
+<div id="results" aria-live="polite"></div><p>↑ ↓ 选择结果　Enter 跳转　Esc 关闭</p></dialog><div id="notice" role="status" aria-live="polite"></div></body></html>

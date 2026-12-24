@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN" id="page-top"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="TeeWeave 中文文档。安装、调整、编写 DDNet 插件，学习 Luau 脚本和 C++ SDK。">
+<title>五份参考插件怎么用 · TeeWeave 文档</title>
+<link rel="icon" type="image/svg+xml" href="mark.svg"><link rel="stylesheet" href="site.css">
+<script src="search.js" defer></script><script src="site.js" defer></script>
+</head><body class="reader"><a href="#main" class="skip">跳至正文</a>
+<header><div class="top">
+<a class="brand" href="index.html"><img src="mark.svg" width="36" height="36" alt="">TeeWeave <span>文档</span></a>
+<nav class="primary-nav" aria-label="快捷入口">
+<a href="install.html">玩家指南</a><a href="first-mod.html">插件教程</a>
+<a href="reference.html">接口速查</a><a href="options.html#designer">速度表配置器</a></nav>
+<button type="button" id="find" aria-label="搜索文档" aria-keyshortcuts="Control+k Meta+k">
+<svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>
+<span>搜索文档</span><kbd>Ctrl K</kbd></button>
+<button id="menu" type="button" aria-controls="contents" aria-expanded="false" aria-label="目录">
+<svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button></div></header>
+<div class="layout"><nav id="contents" aria-label="文档目录"><div><h2>了解 TeeWeave</h2><a href="project.html">TeeWeave 如何工作</a><a href="install.html">安装、启用与调整效果</a><a href="examples.html" aria-current="page">五份参考插件怎么用</a><a href="trust.html">权限、依赖与冲突</a></div><div><h2>编写 Luau 插件</h2><a href="first-mod.html">从零写第一个插件</a><a href="options.html">给插件做参数面板</a><a href="ai.html">让 AI 帮你写插件</a><a href="sharing.html">让两个插件一起工作</a></div><div><h2>原生开发</h2><a href="native.html">从零编译一个 C++ 插件</a><a href="rendering.html">渲染、视角与底层扩展</a></div><div><h2>查阅和排错</h2><a href="reference.html">Luau 接口速查</a><a href="troubleshooting.html">插件没有生效怎么办</a></div></nav><main id="main"><div class="trail"><a href="index.html">文档</a> / 了解 TeeWeave</div>
+<article><h1 id="五份参考插件怎么用">五份参考插件怎么用</h1>
+<p>便携包附带五份默认关闭的脚本，组合成四个可见效果。先在 <code>tw_settings</code> 启用目标，修改参数用「选项」。脚本源码副本在 <code>SDK/examples/</code>，客户端实际读取的是 <code>TeeWeave/mods/</code>。</p>
+<h2 id="分身小窗">分身小窗</h2>
+<figure><a href="media/scene.png" target="_blank" rel="noopener"><img alt="控制分身后，小窗仍对准另一处的主身" src="media/scene.png" loading="lazy"></a><figcaption>控制分身后，小窗仍对准另一处的主身 · 点击查看原图</figcaption></figure>
+<p>执行 <code>tw_enable mini.view</code>。进入地图并连接分身。右上角出现无标题的圆角画中画。角色分开后，主画面和小窗可以分别显示两处地图。切换控制对象时，小窗跟随未操控的一方。没连分身、角色尚未出现或目标快照暂缺时不显示空框。</p>
+<ul>
+<li>执行 <code>tw_options mini.view</code>。默认窗口大小 100%，画面放大 155%，右上角停靠，水平边距 16、垂直边距 10、圆角 11%。边框细线可以跟随角色变色，也能固定成纯黑、湖蓝或琥珀。这里使用 HUD 坐标和比例，窗口不依赖某个固定分辨率。</li>
+<li>想看更大范围，先把画面放大降到 100%。想放大角色同时少占屏幕，可以把窗口大小调到 85%，再适当提高画面放大。</li>
+<li>脚本选择 <code>1 - weave.game.connection()</code>，把 <code>-1</code> 作为跟随目标传入 <code>draw.scene</code>，表示这条连接自己的角色。它不会替玩家切换控制权。</li>
+<li>能看到原版地图背景、装饰、前景、角色皮肤、武器、钩索和收到的部分实体。小窗不会再次运行整套 HUD、聊天、名字牌、其他 Mod 和粒子生成逻辑。服务端没有发来的内容无法补齐。主视角看不到的角色可能只按另一条连接的快照更新。</li>
+</ul>
+<p>想自己设计布局或跟随其他可见玩家，先看 <a href="rendering.html">渲染与底层扩展</a>。</p>
+<h2 id="星屑拖尾">星屑拖尾</h2>
+<p>执行 <code>tw_enable example.comet</code>，走动或跳跃。脚本在当前角色附近生成星屑，利用地图点碰撞让粒子反弹。打开 <code>tw_options example.comet</code>。</p>
+<figure><a href="media/comet.png" target="_blank" rel="noopener"><img alt="拖尾参数面板" src="media/comet.png" loading="lazy"></a><figcaption>拖尾参数面板 · 点击查看原图</figcaption></figure>
+<div class="wide" tabindex="0"><table>
+<thead>
+<tr>
+<th>想要的效果</th>
+<th>先试这些参数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>清淡一些</td>
+<td>数量 100、大小 75%、不透明度 35%</td>
+</tr>
+<tr>
+<td>拖得更长</td>
+<td>持续时间 160%、散开速度 70%</td>
+</tr>
+<tr>
+<td>更集中</td>
+<td>散开速度 45%、粒子大小 80%</td>
+</tr>
+<tr>
+<td>减少开销</td>
+<td>优先调低数量，再测帧时间。只调不透明度不会减少模拟量</td>
+</tr>
+</tbody>
+</table></div>
+<p>默认 500 颗，上限 682。每步给每颗粒子做三次碰撞采样，一批最多 2048 个点，682 × 3 正好是 2046。脚本按每秒 120 步推进，逐帧插值。它演示了固定步长、批量查询、缓冲区复用和换角色时清理状态。</p>
+<h2 id="公开聊天气泡">公开聊天气泡</h2>
+<p>执行 <code>tw_enable example.bubbles</code>，然后 <code>tw_options example.bubbles</code>。点不同的时长、字号和底色，面板里的气泡立即变化。点击「恢复默认值」回到 8 秒、14 号、深海底色。</p>
+<figure><a href="media/bubbles.png" target="_blank" rel="noopener"><img alt="气泡自绘面板和预览" src="media/bubbles.png" loading="lazy"></a><figcaption>气泡自绘面板和预览 · 点击查看原图</figcaption></figure>
+<p>脚本收到原版接受的公开消息后，在对应名称牌上方显示该玩家最近一条消息，随后淡出。只订阅公开消息，不读取队聊、私聊或输入草稿。姓名和锚点对应不上时不继续显示旧消息。</p>
+<p>这里用的是 <code>settings.draw</code>。和拖尾的标准滑块比较，气泡作者自己负责命中检测、选中效果、预览和保存。选哪一种取决于插件想提供的交互。</p>
+<h2 id="掉水统计服务与-hud">掉水统计服务与 HUD</h2>
+<p>这项功能由两份脚本配合。在 F1 里按顺序执行三行。</p>
+<div class="snippet"><div class="code-bar"><span>文本</span><button type="button" class="copy">复制</button></div><pre tabindex="0"><code>tw_enable freeze.stats
+tw_enable freeze.hud
+tw_options freeze.hud
+</code></pre></div>
+<p><code>freeze.stats</code> 为主身和分身分别保存计数。<code>freeze.hud</code> 只读服务返回的结果，负责文字、位置、底板和冻结时的颜色。仅调 HUD 外观不会清空统计。你也可以禁用默认 HUD，保留服务，自己写另一张显示卡片。</p>
+<p>只有从确认未冻结到确认冻结的变化才累计。首次观察时已经冻结、刚刚切换连接、快照缺少可靠字段时不会补记一次。两份快照之间已经结束的短暂冻结可能看不到。离开地图、重载统计脚本或回放倒退后需要重新建立基线。</p>
+<p>下面的替代 HUD 与原来的统计服务可以独立更新。放进 mods，确保 <code>freeze.stats</code> 已启用，再关闭 <code>freeze.hud</code> 对比。</p>
+<div class="snippet"><div class="code-bar"><span>my_freeze.luau</span><a href="samples/my_freeze.luau" download>下载 ↓</a><button type="button" class="copy">复制</button></div><pre tabindex="0"><code><span class="c1">-- id=learn.freeze</span>
+<span class="c1">-- name=我的掉水计数</span>
+<span class="c1">-- requires=freeze.stats</span>
+
+<span class="nv">weave</span><span class="p">.</span><span class="nf">on</span><span class="p">(</span><span class="s2">&quot;hud.draw&quot;</span><span class="p">,</span><span class="w"> </span><span class="kr">function</span><span class="p">(</span><span class="nv">w</span><span class="p">,</span><span class="w"> </span><span class="nv">h</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">local</span><span class="w"> </span><span class="nv">values</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">weave</span><span class="p">.</span><span class="py">freeze</span><span class="p">.</span><span class="py">stats</span><span class="p">.</span><span class="nf">current</span><span class="p">()</span>
+<span class="w">    </span><span class="kr">if</span><span class="w"> </span><span class="o">#</span><span class="nv">values</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="kr">then</span><span class="w"> </span><span class="kr">return</span><span class="w"> </span><span class="kr">end</span>
+<span class="w">    </span><span class="kd">local</span><span class="w"> </span><span class="nv">text</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">string.format</span><span class="p">(</span><span class="s2">&quot;掉水 %d&quot;</span><span class="p">,</span><span class="w"> </span><span class="nv">values</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+<span class="w">    </span><span class="kd">local</span><span class="w"> </span><span class="nv">color</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kr">if</span><span class="w"> </span><span class="nv">values</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="kr">then</span><span class="w"> </span><span class="mh">0x8AE4FFFF</span><span class="w"> </span><span class="kr">else</span><span class="w"> </span><span class="mh">0xFFFFFFFF</span>
+<span class="w">    </span><span class="kd">local</span><span class="w"> </span><span class="nv">size</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">weave</span><span class="p">.</span><span class="py">draw</span><span class="p">.</span><span class="nf">measure</span><span class="p">(</span><span class="mi">11</span><span class="p">,</span><span class="w"> </span><span class="nv">text</span><span class="p">)</span>
+<span class="w">    </span><span class="nv">weave</span><span class="p">.</span><span class="py">draw</span><span class="p">.</span><span class="nf">text</span><span class="p">((</span><span class="nv">w</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nv">size</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="nv">h</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">32</span><span class="p">,</span><span class="w"> </span><span class="mi">11</span><span class="p">,</span><span class="w"> </span><span class="nv">text</span><span class="p">,</span><span class="w"> </span><span class="nv">color</span><span class="p">)</span>
+<span class="kr">end</span><span class="p">)</span>
+</code></pre></div>
+<h2 id="插件重叠了怎么办">插件重叠了怎么办</h2>
+<p>先检查两个插件是不是都通过 <code>hud.draw</code> 叠加内容。叠加允许并存，宿主无法从代码判断哪一块应该让位置。调边距和停靠点，或关闭其中一项。如果两个插件都声明替换同一个组件，请到管理页选择提供者。详见 <a href="trust.html">冲突与恢复</a>。</p></article><nav class="pager" aria-label="相邻章节"><a href="install.html">← 安装、启用与调整效果</a><a href="trust.html">权限、依赖与冲突 →</a></nav></main>
+<aside><nav aria-label="本页目录"><b>本页内容</b><a href="#分身小窗">分身小窗</a><a href="#星屑拖尾">星屑拖尾</a><a href="#公开聊天气泡">公开聊天气泡</a><a href="#掉水统计服务与-hud">掉水统计服务与 HUD</a><a href="#插件重叠了怎么办">插件重叠了怎么办</a></nav></aside></div>
+<footer><div><small>TeeWeave　/　Windows x64　·　DDNet 20.3　·　SDK ABI 1.0</small>
+<a href="#page-top">回到顶部 ↑</a></div></footer><dialog id="search" aria-label="搜索文档">
+<form method="dialog"><label for="query">搜索文档</label><button aria-label="关闭搜索">Esc</button></form>
+<input id="query" type="search" placeholder="输入功能、命令或接口名称…" autocomplete="off" autofocus>
+<div id="results" aria-live="polite"></div><p>↑ ↓ 选择结果　Enter 跳转　Esc 关闭</p></dialog><div id="notice" role="status" aria-live="polite"></div></body></html>

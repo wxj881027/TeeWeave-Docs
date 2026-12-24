@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN" id="page-top"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="TeeWeave 中文文档。安装、调整、编写 DDNet 插件，学习 Luau 脚本和 C++ SDK。">
+<title>为 DDNet 编写你的第一个插件 · TeeWeave 文档</title>
+<link rel="icon" type="image/svg+xml" href="mark.svg"><link rel="stylesheet" href="site.css">
+<script src="search.js" defer></script><script src="site.js" defer></script>
+</head><body class="landing"><a href="#main" class="skip">跳至正文</a>
+<header><div class="top">
+<a class="brand" href="index.html"><img src="mark.svg" width="36" height="36" alt="">TeeWeave <span>文档</span></a>
+<nav class="primary-nav" aria-label="快捷入口">
+<a href="install.html">玩家指南</a><a href="first-mod.html">插件教程</a>
+<a href="reference.html">接口速查</a><a href="options.html#designer">速度表配置器</a></nav>
+<button type="button" id="find" aria-label="搜索文档" aria-keyshortcuts="Control+k Meta+k">
+<svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>
+<span>搜索文档</span><kbd>Ctrl K</kbd></button>
+<button id="menu" type="button" aria-controls="contents" aria-expanded="false" aria-label="目录">
+<svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button></div></header>
+<div class="layout"><nav id="contents" aria-label="文档目录"><div><h2>了解 TeeWeave</h2><a href="project.html">TeeWeave 如何工作</a><a href="install.html">安装、启用与调整效果</a><a href="examples.html">五份参考插件怎么用</a><a href="trust.html">权限、依赖与冲突</a></div><div><h2>编写 Luau 插件</h2><a href="first-mod.html">从零写第一个插件</a><a href="options.html">给插件做参数面板</a><a href="ai.html">让 AI 帮你写插件</a><a href="sharing.html">让两个插件一起工作</a></div><div><h2>原生开发</h2><a href="native.html">从零编译一个 C++ 插件</a><a href="rendering.html">渲染、视角与底层扩展</a></div><div><h2>查阅和排错</h2><a href="reference.html">Luau 接口速查</a><a href="troubleshooting.html">插件没有生效怎么办</a></div></nav><main id="main" class="home">
+  <section class="hero">
+    <div class="hero-copy">
+      <div class="kicker"><span></span>Windows x64　/　开发预览 0.1.0-dev</div>
+      <h1>写下你的第一个<br><em>DDNet 插件</em><span>。</span></h1>
+      <p>TeeWeave 让你在同一个客户端里组合不同作者的 Mod。跟着教程，从一个 Luau 文件开始，做出能调位置、字号和颜色的速度表。</p>
+      <div class="actions">
+        <a class="button primary" href="first-mod.html">从零开始写插件<span aria-hidden="true">→</span></a>
+        <a class="button secondary" href="install.html">安装与使用</a>
+      </div>
+    </div>
+    <figure class="showcase">
+      <div class="browser">
+        <div class="bar"><i></i><strong>分身小窗</strong><span>mini.view</span></div>
+        <img id="shot" src="media/scene.png" width="1920" height="1080" alt="游戏主画面跟随分身，小窗显示主身">
+      </div>
+      <figcaption>
+        <div class="shot-buttons" aria-label="切换开发客户端截图">
+          <button aria-pressed="true" data-image="scene" data-alt="游戏主画面跟随分身，小窗显示主身">操控分身</button>
+          <button aria-pressed="false" data-image="apart" data-alt="切换到主身，右上角显示分身">操控主身</button>
+          <button aria-pressed="false" data-image="mini-options" data-alt="分身小窗的大小、边距和放大倍率设置">调整参数</button>
+        </div>
+        <a class="enlarge" href="media/scene.png" target="_blank" rel="noopener" aria-label="查看当前实机截图大图">实机截图 ↗</a>
+      </figcaption>
+    </figure>
+  </section>
+  <section class="paths">
+    <h2>从你想做的事开始</h2>
+    <div class="path-grid">
+      <a href="examples.html">
+        <span class="spot"><svg viewBox="0 0 24 24"><path d="M12 2 2 7l10 5 10-5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg></span>
+        <h3>玩转现成插件</h3>
+        <p>试试聊天气泡、拖尾和双视角，看看哪些功能能组合使用。</p>
+        <div>查看五份示例 <span>→</span></div>
+      </a>
+      <a href="options.html#designer">
+        <span class="spot"><svg viewBox="0 0 24 24"><path d="M4 7h3m6 0h7M4 17h9m6 0h1"/><circle cx="10" cy="7" r="3"/><circle cx="16" cy="17" r="3"/></svg></span>
+        <h3>调一份自己的 HUD</h3>
+        <p>在网页上调整速度表的外观，预览并下载可以运行的脚本。</p>
+        <div>试用速度表配置器 <span>→</span></div>
+      </a>
+      <a href="native.html">
+        <span class="spot"><svg viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10 0 5-5-5-5M14 4l-4 16"/></svg></span>
+        <h3>开发 C++ 扩展</h3>
+        <p>在独立 SDK 上编译一个 DLL，注册让 Luau 能直接调用的服务。</p>
+        <div>学习原生插件 <span>→</span></div>
+      </a>
+    </div>
+  </section>
+  <section class="chapters" id="chapters"><div><h2>文档目录</h2><p>项目、教程、排错和接口都可以离线查阅。</p></div>
+    <div class="chapter-links"><div><h2>了解 TeeWeave</h2><a href="project.html">TeeWeave 如何工作</a><a href="install.html">安装、启用与调整效果</a><a href="examples.html">五份参考插件怎么用</a><a href="trust.html">权限、依赖与冲突</a></div><div><h2>编写 Luau 插件</h2><a href="first-mod.html">从零写第一个插件</a><a href="options.html">给插件做参数面板</a><a href="ai.html">让 AI 帮你写插件</a><a href="sharing.html">让两个插件一起工作</a></div><div><h2>原生开发</h2><a href="native.html">从零编译一个 C++ 插件</a><a href="rendering.html">渲染、视角与底层扩展</a></div><div><h2>查阅和排错</h2><a href="reference.html">Luau 接口速查</a><a href="troubleshooting.html">插件没有生效怎么办</a></div></div>
+  </section>
+  <div class="site-note"><b>关于这个版本</b><p>基于 DDNet 20.3，SDK ABI 1.0。本站提供教学源码和客户端演示图。Windows 体验包和 SDK 由维护者单独提供。旧预览可用 <code>tw_api</code> 核对实际可用接口。</p></div>
+</main>
+</div>
+<footer><div><small>TeeWeave　/　Windows x64　·　DDNet 20.3　·　SDK ABI 1.0</small>
+<a href="#page-top">回到顶部 ↑</a></div></footer><dialog id="search" aria-label="搜索文档">
+<form method="dialog"><label for="query">搜索文档</label><button aria-label="关闭搜索">Esc</button></form>
+<input id="query" type="search" placeholder="输入功能、命令或接口名称…" autocomplete="off" autofocus>
+<div id="results" aria-live="polite"></div><p>↑ ↓ 选择结果　Enter 跳转　Esc 关闭</p></dialog><div id="notice" role="status" aria-live="polite"></div></body></html>

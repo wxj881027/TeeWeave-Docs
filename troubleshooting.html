@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="zh-CN" id="page-top"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="TeeWeave 中文文档。安装、调整、编写 DDNet 插件，学习 Luau 脚本和 C++ SDK。">
+<title>插件没有生效怎么办 · TeeWeave 文档</title>
+<link rel="icon" type="image/svg+xml" href="mark.svg"><link rel="stylesheet" href="site.css">
+<script src="search.js" defer></script><script src="site.js" defer></script>
+</head><body class="reader"><a href="#main" class="skip">跳至正文</a>
+<header><div class="top">
+<a class="brand" href="index.html"><img src="mark.svg" width="36" height="36" alt="">TeeWeave <span>文档</span></a>
+<nav class="primary-nav" aria-label="快捷入口">
+<a href="install.html">玩家指南</a><a href="first-mod.html">插件教程</a>
+<a href="reference.html">接口速查</a><a href="options.html#designer">速度表配置器</a></nav>
+<button type="button" id="find" aria-label="搜索文档" aria-keyshortcuts="Control+k Meta+k">
+<svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>
+<span>搜索文档</span><kbd>Ctrl K</kbd></button>
+<button id="menu" type="button" aria-controls="contents" aria-expanded="false" aria-label="目录">
+<svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button></div></header>
+<div class="layout"><nav id="contents" aria-label="文档目录"><div><h2>了解 TeeWeave</h2><a href="project.html">TeeWeave 如何工作</a><a href="install.html">安装、启用与调整效果</a><a href="examples.html">五份参考插件怎么用</a><a href="trust.html">权限、依赖与冲突</a></div><div><h2>编写 Luau 插件</h2><a href="first-mod.html">从零写第一个插件</a><a href="options.html">给插件做参数面板</a><a href="ai.html">让 AI 帮你写插件</a><a href="sharing.html">让两个插件一起工作</a></div><div><h2>原生开发</h2><a href="native.html">从零编译一个 C++ 插件</a><a href="rendering.html">渲染、视角与底层扩展</a></div><div><h2>查阅和排错</h2><a href="reference.html">Luau 接口速查</a><a href="troubleshooting.html" aria-current="page">插件没有生效怎么办</a></div></nav><main id="main"><div class="trail"><a href="index.html">文档</a> / 查阅和排错</div>
+<article><h1 id="插件没有生效怎么办">插件没有生效怎么办</h1>
+<p>先按 F1 执行 <code>tw_list</code>。记住插件 ID，找到它的状态和最早一条错误。只改一个因素，再刷新观察结果。改动前保留一份备份在 mods 目录外。</p>
+<h2 id="按现象排查">按现象排查</h2>
+<div class="wide" tabindex="0"><table>
+<thead>
+<tr>
+<th>现象</th>
+<th>先检查</th>
+<th>下一步</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>F1 提示找不到 <code>tw_settings</code></td>
+<td>启动的可执行文件</td>
+<td>运行体验包里的 <code>TeeWeave.exe</code>，确认客户端包含宿主</td>
+</tr>
+<tr>
+<td>列表里完全没有文件</td>
+<td>路径和扩展名</td>
+<td>从管理页「打开目录」，检查 <code>.luau.txt</code>、ZIP 未解压或多一层目录</td>
+</tr>
+<tr>
+<td><code>disabled</code></td>
+<td>本地启用偏好</td>
+<td>输入 <code>tw_enable 实际ID</code>，不要填显示名称或路径</td>
+</tr>
+<tr>
+<td>两个副本都不能用</td>
+<td>重复 ID</td>
+<td>移走旧版或备份，再扫描。只改文件名不一定改变头部 ID</td>
+</tr>
+<tr>
+<td><code>missing or unavailable dependency</code></td>
+<td>缺少提供者或提供者故障</td>
+<td>先找到消息中点名的 ID，并解决它的加载问题</td>
+</tr>
+<tr>
+<td>插件运行中却没有选项</td>
+<td>是否声明参数或订阅 <code>settings.draw</code></td>
+<td>确认 <code>tw_api</code> 中有 <code>options.slider</code>。检查作者有没有把参数暴露出来</td>
+</tr>
+<tr>
+<td><code>attempt to index nil</code></td>
+<td>变量为空或接口不存在</td>
+<td>看报错行左侧对象，核对 <code>tw_api</code>、加载顺序和直接依赖</td>
+</tr>
+<tr>
+<td><code>unknown service</code> 或 <code>cannot subscribe</code></td>
+<td>名称拼写和 <code>requires</code></td>
+<td>找到提供者，检查事件与函数是否混用</td>
+</tr>
+<tr>
+<td><code>permission denied</code></td>
+<td>是否声明且获得授权</td>
+<td>在宿主页面核对用途。能在未授权时降级的功能应先调用 <code>weave.allowed</code></td>
+</tr>
+<tr>
+<td><code>argument type/count mismatch</code></td>
+<td>参数数量、顺序和类型</td>
+<td>例如 <code>draw.rect</code> 需要六个数字，颜色也是数值</td>
+</tr>
+<tr>
+<td><code>execution budget exceeded</code></td>
+<td>死循环、大范围地图遍历或大量同步调用</td>
+<td>增加退出条件，拆成每帧一小批，避免每帧反复加载</td>
+</tr>
+<tr>
+<td><code>memory budget exceeded</code></td>
+<td>持续增长的表、缓存和闭包</td>
+<td>限制历史条数，复用缓冲区，离开地图时清空</td>
+</tr>
+<tr>
+<td>看不到 <code>overlay.draw</code></td>
+<td>正在管理页或权限弹窗</td>
+<td>回普通主菜单再试。收起控制台</td>
+</tr>
+<tr>
+<td>看不到 <code>hud.draw</code></td>
+<td>没进入地图、<code>cl_showhud</code> 被关掉或没有角色</td>
+<td>检查原版 HUD 开关以及 <code>player[8]</code>，不要把世界坐标直接当作 HUD 坐标</td>
+</tr>
+<tr>
+<td>分身小窗没有出现</td>
+<td>另一条连接是否已经入图、出生</td>
+<td>确认 <code>mini.view</code> 已启用、原版 HUD 可见，并等待有效快照</td>
+</tr>
+<tr>
+<td>关闭统计后 HUD 也消失</td>
+<td>消费脚本依赖提供者</td>
+<td>重新启用 <code>freeze.stats</code>。只想换样式时调整 <code>freeze.hud</code></td>
+</tr>
+<tr>
+<td>参数看起来没有保存</td>
+<td>文件有无变化、存储是否可写</td>
+<td>保持文件内容不变再测。确认未占满键数或容量</td>
+</tr>
+<tr>
+<td>DLL 新版本加载不了</td>
+<td>位数、依赖 DLL、摘要、ABI 和 <code>build</code></td>
+<td>退出客户端，核对编译目标和清单，再独立决定是否信任</td>
+</tr>
+<tr>
+<td>更换后端后启动失败</td>
+<td>后端与构建是否匹配</td>
+<td>退出客户端。在同目录 CMD 执行 <code>twctl.exe select backend original</code>，必要时把该包移出 mods</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="读懂第一条错误">读懂第一条错误</h2>
+<p>例如下面这一行是教学示意。实际措辞和前缀以客户端输出为准。</p>
+<div class="snippet"><div class="code-bar"><span>文本</span><button type="button" class="copy">复制</button></div><pre tabindex="0"><code>[learn.speed] hud.draw ... my_speed.luau:18: attempt to perform arithmetic on nil
+</code></pre></div>
+<p>先定位 ID，再找事件名、行号和错误原文。这里是 HUD 中有人拿空值做算术。找到第 18 行用到的每个值，核对是否先检查了 <code>player[8]</code>，以及数组下标是否写错。修好后按 Ctrl+S，运行 <code>tw_scan</code>。脚本因错误停止且内容未变时，单纯刷新未必重试，可用 <code>tw_reload</code> 强制重启。</p>
+<h2 id="常用命令放在哪里输入">常用命令放在哪里输入</h2>
+<p>以下命令在游戏里按 F1 输入。表里的 ID 用实际插件 ID 替换。</p>
+<div class="wide" tabindex="0"><table>
+<thead>
+<tr>
+<th>命令</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tw_settings</code></td>
+<td>打开管理页</td>
+</tr>
+<tr>
+<td><code>tw_options mini.view</code></td>
+<td>进入已运行小窗的设置页</td>
+</tr>
+<tr>
+<td><code>tw_list</code></td>
+<td>显示版本、实际状态和各槽位选择</td>
+</tr>
+<tr>
+<td><code>tw_scan</code></td>
+<td>新增、修改、移除文件后增量刷新</td>
+</tr>
+<tr>
+<td><code>tw_reload</code></td>
+<td>重新启动普通 Mod，丢失未保存状态</td>
+</tr>
+<tr>
+<td><code>tw_enable example.comet</code></td>
+<td>启用拖尾</td>
+</tr>
+<tr>
+<td><code>tw_disable example.comet</code></td>
+<td>停用拖尾</td>
+</tr>
+<tr>
+<td><code>tw_api</code></td>
+<td>导出当前服务文档与 Luau 类型</td>
+</tr>
+</tbody>
+</table></div>
+<p>这些示例在可执行文件同目录的 Windows CMD 执行。命令行工具读取安装包和本地策略。它不会执行插件，运行时的失败仍要回到 F1 日志确认。</p>
+<div class="snippet"><div class="code-bar"><span>命令提示符</span><button type="button" class="copy">复制</button></div><pre tabindex="0"><code>twctl.exe list
+twctl.exe info mini.view
+twctl.exe disable mini.view
+twctl.exe enable mini.view
+twctl.exe select scoreboard original
+twctl.exe select map auto
+</code></pre></div>
+<h2 id="报告问题时带什么">报告问题时带什么</h2>
+<p>提供系统和图形后端、<code>tw_list</code> 中的产品与构建信息、最小插件组合、复现顺序、预期和实际现象、带行号的第一条日志。截图先检查玩家姓名、聊天和个人信息。不要提交私人存档、授权文件或账号凭据。</p></article><nav class="pager" aria-label="相邻章节"><a href="reference.html">← Luau 接口速查</a><a href="index.html">返回首页 →</a></nav></main>
+<aside><nav aria-label="本页目录"><b>本页内容</b><a href="#按现象排查">按现象排查</a><a href="#读懂第一条错误">读懂第一条错误</a><a href="#常用命令放在哪里输入">常用命令放在哪里输入</a><a href="#报告问题时带什么">报告问题时带什么</a></nav></aside></div>
+<footer><div><small>TeeWeave　/　Windows x64　·　DDNet 20.3　·　SDK ABI 1.0</small>
+<a href="#page-top">回到顶部 ↑</a></div></footer><dialog id="search" aria-label="搜索文档">
+<form method="dialog"><label for="query">搜索文档</label><button aria-label="关闭搜索">Esc</button></form>
+<input id="query" type="search" placeholder="输入功能、命令或接口名称…" autocomplete="off" autofocus>
+<div id="results" aria-live="polite"></div><p>↑ ↓ 选择结果　Enter 跳转　Esc 关闭</p></dialog><div id="notice" role="status" aria-live="polite"></div></body></html>
