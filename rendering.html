@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN" id="page-top"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="TeeWeave 中文文档。安装、调整、编写 DDNet 插件，学习 Luau 脚本和 C++ SDK。">
+<title>渲染、视角与底层扩展 · TeeWeave 文档</title>
+<link rel="icon" type="image/svg+xml" href="mark.svg"><link rel="stylesheet" href="site.css">
+<script src="search.js" defer></script><script src="site.js" defer></script>
+</head><body class="reader"><a href="#main" class="skip">跳至正文</a>
+<header><div class="top">
+<a class="brand" href="index.html"><img src="mark.svg" width="36" height="36" alt="">TeeWeave <span>文档</span></a>
+<nav class="primary-nav" aria-label="快捷入口">
+<a href="install.html">玩家指南</a><a href="first-mod.html">插件教程</a>
+<a href="reference.html">接口速查</a><a href="options.html#designer">速度表配置器</a></nav>
+<button type="button" id="find" aria-label="搜索文档" aria-keyshortcuts="Control+k Meta+k">
+<svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>
+<span>搜索文档</span><kbd>Ctrl K</kbd></button>
+<button id="menu" type="button" aria-controls="contents" aria-expanded="false" aria-label="目录">
+<svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button></div></header>
+<div class="layout"><nav id="contents" aria-label="文档目录"><div><h2>了解 TeeWeave</h2><a href="project.html">TeeWeave 如何工作</a><a href="install.html">安装、启用与调整效果</a><a href="examples.html">五份参考插件怎么用</a><a href="trust.html">权限、依赖与冲突</a></div><div><h2>编写 Luau 插件</h2><a href="first-mod.html">从零写第一个插件</a><a href="options.html">给插件做参数面板</a><a href="ai.html">让 AI 帮你写插件</a><a href="sharing.html">让两个插件一起工作</a></div><div><h2>原生开发</h2><a href="native.html">从零编译一个 C++ 插件</a><a href="rendering.html" aria-current="page">渲染、视角与底层扩展</a></div><div><h2>查阅和排错</h2><a href="reference.html">Luau 接口速查</a><a href="troubleshooting.html">插件没有生效怎么办</a></div></nav><main id="main"><div class="trail"><a href="index.html">文档</a> / 原生开发</div>
+<article><h1 id="渲染视角与底层扩展">渲染、视角与底层扩展</h1>
+<p>先确定想改变哪一层。给角色加拖尾，只需在角色绘制前提交一批图形。想减少地图绘制工作量，则需要接管地图阶段。想自行管理 GPU 资源和命令提交，还要匹配具体构建的后端接口。</p>
+<h2 id="先选正确的坐标系">先选正确的坐标系</h2>
+<div class="wide" tabindex="0"><table>
+<thead>
+<tr>
+<th>绘制时机</th>
+<th>坐标</th>
+<th>常见用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>world.before_players</code></td>
+<td>世界坐标</td>
+<td>在物品之上、人物身后画粒子</td>
+</tr>
+<tr>
+<td><code>world.after_players</code></td>
+<td>世界坐标</td>
+<td>人物上方、地图前景之前画标记</td>
+</tr>
+<tr>
+<td><code>world.after_names</code></td>
+<td>世界坐标</td>
+<td>使用 <code>game.anchor(id)</code> 在名称牌上方画气泡</td>
+</tr>
+<tr>
+<td><code>hud.draw</code></td>
+<td>高度固定为 300 的屏幕坐标</td>
+<td>已选 HUD 之后追加速度表、小窗和统计</td>
+</tr>
+<tr>
+<td><code>overlay.draw</code></td>
+<td>同一屏幕坐标</td>
+<td>普通菜单和局内的覆盖层。管理页和权限审核会隐藏这一层</td>
+</tr>
+<tr>
+<td><code>settings.draw</code></td>
+<td>选项内容区坐标</td>
+<td>自绘插件设置。坐标和鼠标相对于内容区</td>
+</tr>
+</tbody>
+</table></div>
+<p>屏幕原点在左上角，向右和向下增加。对于 1920 × 1080 的显示区域，HUD 宽约 533.33，高 300，1 个 HUD 单位约为 3.6 像素。每次使用回调传来的宽高定位，避免把一个显示器的分辨率写进脚本。地图中一格为 32 个世界单位。</p>
+<p>如果把 <code>game.player</code> 返回的世界坐标直接传给 HUD，图形可能完全跑出屏幕。随角色移动的内容优先放在 <code>world.*</code> 事件里。总要贴在右上角的内容用 <code>hud.draw</code> 并从 <code>width</code> 减去自身宽度和边距。</p>
+<h2 id="画一个真正的第二视角">画一个真正的第二视角</h2>
+<p>下面是一份精简的小窗。先禁用 <code>mini.view</code>，再把文件放进 mods，避免两个插件画在同一位置。</p>
+<div class="snippet"><div class="code-bar"><span>second_view.luau</span><a href="samples/second_view.luau" download>下载 ↓</a><button type="button" class="copy">复制</button></div><pre tabindex="0"><code><span class="c1">-- id=learn.view</span>
+<span class="c1">-- name=双视角练习</span>
+
+<span class="nv">weave</span><span class="p">.</span><span class="nf">on</span><span class="p">(</span><span class="s2">&quot;hud.draw&quot;</span><span class="p">,</span><span class="w"> </span><span class="kr">function</span><span class="p">(</span><span class="nv">width</span><span class="p">,</span><span class="w"> </span><span class="nv">height</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">local</span><span class="w"> </span><span class="nv">active</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">weave</span><span class="p">.</span><span class="py">game</span><span class="p">.</span><span class="nf">connection</span><span class="p">()</span>
+<span class="w">    </span><span class="kr">if</span><span class="w"> </span><span class="nv">active</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="kr">then</span><span class="w"> </span><span class="kr">return</span><span class="w"> </span><span class="kr">end</span>
+<span class="w">    </span><span class="kd">local</span><span class="w"> </span><span class="nv">h</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">68</span>
+<span class="w">    </span><span class="kd">local</span><span class="w"> </span><span class="nv">w</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">h</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">16</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">9</span>
+<span class="w">    </span><span class="nv">weave</span><span class="p">.</span><span class="py">draw</span><span class="p">.</span><span class="nf">scene</span><span class="p">(</span><span class="mi">1</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nv">active</span><span class="p">,</span><span class="w"> </span><span class="o">-</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="nv">width</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nv">w</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">16</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span>
+<span class="w">        </span><span class="nv">w</span><span class="p">,</span><span class="w"> </span><span class="nv">h</span><span class="p">,</span><span class="w"> </span><span class="mf">1.55</span><span class="p">,</span><span class="w"> </span><span class="mf">7.5</span><span class="p">,</span><span class="w"> </span><span class="mh">0x34445EFF</span><span class="p">)</span>
+<span class="kr">end</span><span class="p">)</span>
+</code></pre></div>
+<ul>
+<li>参数 1 是连接，0 代表主身，1 代表分身。参数 2 是该连接能看到的玩家 ID，-1 表示跟随该连接自己的角色。</li>
+<li>接下来是窗口左上角、宽和高。窗口要完整落在当前画布中，宽至少 24、高至少 16。</li>
+<li>画面放大倍率为 0.5 到 3，1 对应当前相机的基础缩放。圆角不能超过短边四分之一。最后是细边框的 RGBA 颜色。</li>
+<li>仅能在屏幕绘制阶段、没有进入自己的 <code>draw.viewport</code> 时调用。每帧共享最多两个场景请求。断开连接、目标不可见或额度已用完时可能返回 <code>false</code>。此时避免额外绘制一个空窗口。</li>
+<li>如果只需要简化的小地图，使用 <code>draw.viewport</code> 设置局部投影，自行画格子和标记，用 <code>draw.reset_view()</code> 回到原画布。</li>
+</ul>
+<figure><a href="media/apart.png" target="_blank" rel="noopener"><img alt="主画面跟随主身，小窗对准另一处的分身" src="media/apart.png" loading="lazy"></a><figcaption>主画面跟随主身，小窗对准另一处的分身 · 点击查看原图</figcaption></figure>
+<p>客户端按指定连接取已解包的对象。两条连接都看得到的角色可复用已有渲染位置，其他角色使用目标连接的快照。角色和武器通过原版绘制入口提交。小窗使用局部视口，画完恢复完整视口、裁剪和投影。OpenGL 与 Vulkan 使用各自的视口机制，不需要对桌面截图。</p>
+<p>小窗会增加一次地图和相关物件的绘制。它不复现其他 Mod 的绘制回调，避免重复发出事件或再次生成粒子。主画面由第三方地图渲染器接管时，子视角按需保留原版地图资源，这会增加部分资源占用。</p>
+<h2 id="叠加和替换有什么区别">叠加和替换有什么区别</h2>
+<p>只想增加一项显示时，选择 <code>hud.draw</code>。如果你确实要接管整套 HUD，在文件头添加 <code>-- replaces=hud</code>，订阅 <code>hud.replace</code>。选中的提供者完成绘制后返回 <code>true</code>。没有可靠数据时提前返回 <code>false</code>，让原版绘制。</p>
+<div class="snippet"><div class="code-bar"><span>replacement.luau</span><a href="samples/replacement.luau" download>下载 ↓</a><button type="button" class="copy">复制</button></div><pre tabindex="0"><code><span class="c1">-- id=learn.hud</span>
+<span class="c1">-- name=最小替换练习</span>
+<span class="c1">-- replaces=hud</span>
+<span class="c1">-- default=0</span>
+
+<span class="nv">weave</span><span class="p">.</span><span class="nf">on</span><span class="p">(</span><span class="s2">&quot;hud.replace&quot;</span><span class="p">,</span><span class="w"> </span><span class="kr">function</span><span class="p">(</span><span class="nv">w</span><span class="p">,</span><span class="w"> </span><span class="nv">h</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">local</span><span class="w"> </span><span class="nv">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">weave</span><span class="p">.</span><span class="py">game</span><span class="p">.</span><span class="nf">local_id</span><span class="p">()</span>
+<span class="w">    </span><span class="kr">if</span><span class="w"> </span><span class="nv">id</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="kr">then</span><span class="w"> </span><span class="kr">return</span><span class="w"> </span><span class="kc">false</span><span class="w"> </span><span class="kr">end</span>
+<span class="w">    </span><span class="kd">local</span><span class="w"> </span><span class="nv">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">weave</span><span class="p">.</span><span class="py">game</span><span class="p">.</span><span class="nf">player</span><span class="p">(</span><span class="nv">id</span><span class="p">)</span>
+<span class="w">    </span><span class="kr">if</span><span class="w"> </span><span class="nv">p</span><span class="p">[</span><span class="mi">8</span><span class="p">]</span><span class="w"> </span><span class="o">~=</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="kr">then</span><span class="w"> </span><span class="kr">return</span><span class="w"> </span><span class="kc">false</span><span class="w"> </span><span class="kr">end</span>
+<span class="w">    </span><span class="nv">weave</span><span class="p">.</span><span class="py">draw</span><span class="p">.</span><span class="nf">text</span><span class="p">(</span><span class="mi">12</span><span class="p">,</span><span class="w"> </span><span class="mi">18</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;玩家 &quot;</span><span class="w"> </span><span class="o">..</span><span class="w"> </span><span class="nv">weave</span><span class="p">.</span><span class="py">game</span><span class="p">.</span><span class="nf">name</span><span class="p">(</span><span class="nv">id</span><span class="p">),</span><span class="w"> </span><span class="mh">0xFFFFFFFF</span><span class="p">)</span>
+<span class="w">    </span><span class="kr">return</span><span class="w"> </span><span class="kc">true</span>
+<span class="kr">end</span><span class="p">)</span>
+</code></pre></div>
+<p>这个练习只保留一行名字，原 HUD 的生命、时间等内容可能消失。用测试副本尝试，结束后禁用 <code>learn.hud</code> 或在对应槽位选回原版。计分板使用 <code>replaces=scoreboard</code> 和 <code>scoreboard.replace</code>，只在原本应该打开时绘制。</p>
+<h2 id="让地图渲染器独立发布">让地图渲染器独立发布</h2>
+<p><code>SDK/map-example</code> 中的 Weave Tiles 通过公开接口读取图层，只绘制可见区域的简化纹理。主画面接管后，小窗仍保留原版地图。</p>
+<figure><a href="media/renderer.png" target="_blank" rel="noopener"><img alt="独立原生渲染器和原版子视角同时运行" src="media/renderer.png" loading="lazy"></a><figcaption>独立原生渲染器和原版子视角同时运行 · 点击查看原图</figcaption></figure>
+<p>在独立 SDK 中打开 CMD，依次执行下列命令。工具准备和 DLL 信任流程见 <a href="native.html">C++ 入门</a>。</p>
+<div class="snippet"><div class="code-bar"><span>命令提示符</span><button type="button" class="copy">复制</button></div><pre tabindex="0"><code>cmake-windows.cmd -S map-example -B out-map -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake-windows.cmd --build out-map
+</code></pre></div>
+<ol>
+<li>把 <code>tw_map_example.dll</code> 和对应 <code>manifest.ini</code> 放进 <code>TeeWeave/mods/tiles/</code>。清单 ID 为 <code>tw.tiles</code>，声明 <code>replaces=map</code>。</li>
+<li>退出测试客户端，在可执行文件旁核对 <code>twctl.exe info tw.tiles</code>。确认信任自己编译的文件后，执行 <code>twctl.exe trust tw.tiles</code>、<code>twctl.exe enable tw.tiles</code>、<code>twctl.exe select map tw.tiles</code>。</li>
+<li>进地图确认前后景都交给目标模块。<code>map.load</code>、<code>map.background</code>、<code>map.foreground</code> 三个阶段成功时都要返回 <code>true</code>。<code>map.unload</code> 负责交还缓存，部分初始化后也必须能清理。</li>
+<li>在管理页切回原版或运行 <code>twctl.exe select map original</code> 后刷新。检查原版地图资源能重建、其他绘制仍正常。</li>
+</ol>
+<p>示例将地图分成 22 × 22 格的块，复用有限数量的几何缓存。它没有完整还原全部装饰、包络和特效。比较帧时间时保持地图、机位、画质和可见内容一致，避免把减少绘制内容带来的差异当成同画质的性能收益。</p>
+<h2 id="怎样压低绘制开销">怎样压低绘制开销</h2>
+<ul>
+<li>首先量空载，再只开一个插件，最后启用常用组合。记录中位数和高分位帧时间，帧率上限要一致。</li>
+<li>每个粒子一次宿主调用会很快累积。<code>draw.sprites</code> 一次最多提交 1024 个四边形，<code>map.solids</code> 一次最多查询 2048 个点。</li>
+<li>使用扁平数组或复用的 f64 缓冲区。每个元素 8 字节，<code>buffer.writef64</code> 的偏移用字节计数，起点为 0。Luau 的普通数组通常从 1 开始。</li>
+<li>每帧变化的几何直接提交。静态几何可用 <code>draw.cache</code> 上传，随后调用 <code>draw.cached</code>。处理额度不足或过期的返回值，离图时清理编号。</li>
+<li>脚本不要在同一帧反复请求完整快照。只关心当前玩家速度时，调用一次 <code>game.player</code> 就够了。</li>
+</ul>
+<h2 id="自己实现后端需要承担什么">自己实现后端需要承担什么</h2>
+<p>图形后端属于构建专属原生接口。它在普通插件之前初始化，必须是独立包，按要求导出 <code>TeeWeaveBackend</code>，精确匹配 <code>build</code>，只声明 <code>replaces=backend</code>，无需再维护一套 SDK。</p>
+<p>后端可以包装宿主的默认实现，或在约定内提供自己的实现。图形线程、资源创建、队列同步、设备退出及错误清理都由对应实现承担。关闭时先停止工作线程、等 GPU 完成、释放图形资源，再销毁后端并卸载 DLL。选择变更要重启客户端。</p>
+<p><code>SDK/backend</code> 的转发示例用于理解命令提交和生命周期。要真正编译它还需要对应客户端的内部头文件、生成文件及构建参数。底层约定变更，例如改变整个客户端的线程模型或资源所有权，仍要在宿主中协同完成。</p></article><nav class="pager" aria-label="相邻章节"><a href="native.html">← 从零编译一个 C++ 插件</a><a href="reference.html">Luau 接口速查 →</a></nav></main>
+<aside><nav aria-label="本页目录"><b>本页内容</b><a href="#先选正确的坐标系">先选正确的坐标系</a><a href="#画一个真正的第二视角">画一个真正的第二视角</a><a href="#叠加和替换有什么区别">叠加和替换有什么区别</a><a href="#让地图渲染器独立发布">让地图渲染器独立发布</a><a href="#怎样压低绘制开销">怎样压低绘制开销</a><a href="#自己实现后端需要承担什么">自己实现后端需要承担什么</a></nav></aside></div>
+<footer><div><small>TeeWeave　/　Windows x64　·　DDNet 20.3　·　SDK ABI 1.0</small>
+<a href="#page-top">回到顶部 ↑</a></div></footer><dialog id="search" aria-label="搜索文档">
+<form method="dialog"><label for="query">搜索文档</label><button aria-label="关闭搜索">Esc</button></form>
+<input id="query" type="search" placeholder="输入功能、命令或接口名称…" autocomplete="off" autofocus>
+<div id="results" aria-live="polite"></div><p>↑ ↓ 选择结果　Enter 跳转　Esc 关闭</p></dialog><div id="notice" role="status" aria-live="polite"></div></body></html>

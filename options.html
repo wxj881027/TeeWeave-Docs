@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="zh-CN" id="page-top"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="TeeWeave 中文文档。安装、调整、编写 DDNet 插件，学习 Luau 脚本和 C++ SDK。">
+<title>给插件做参数面板 · TeeWeave 文档</title>
+<link rel="icon" type="image/svg+xml" href="mark.svg"><link rel="stylesheet" href="site.css">
+<script src="search.js" defer></script><script src="site.js" defer></script>
+</head><body class="reader"><a href="#main" class="skip">跳至正文</a>
+<header><div class="top">
+<a class="brand" href="index.html"><img src="mark.svg" width="36" height="36" alt="">TeeWeave <span>文档</span></a>
+<nav class="primary-nav" aria-label="快捷入口">
+<a href="install.html">玩家指南</a><a href="first-mod.html">插件教程</a>
+<a href="reference.html">接口速查</a><a href="options.html#designer">速度表配置器</a></nav>
+<button type="button" id="find" aria-label="搜索文档" aria-keyshortcuts="Control+k Meta+k">
+<svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>
+<span>搜索文档</span><kbd>Ctrl K</kbd></button>
+<button id="menu" type="button" aria-controls="contents" aria-expanded="false" aria-label="目录">
+<svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button></div></header>
+<div class="layout"><nav id="contents" aria-label="文档目录"><div><h2>了解 TeeWeave</h2><a href="project.html">TeeWeave 如何工作</a><a href="install.html">安装、启用与调整效果</a><a href="examples.html">五份参考插件怎么用</a><a href="trust.html">权限、依赖与冲突</a></div><div><h2>编写 Luau 插件</h2><a href="first-mod.html">从零写第一个插件</a><a href="options.html" aria-current="page">给插件做参数面板</a><a href="ai.html">让 AI 帮你写插件</a><a href="sharing.html">让两个插件一起工作</a></div><div><h2>原生开发</h2><a href="native.html">从零编译一个 C++ 插件</a><a href="rendering.html">渲染、视角与底层扩展</a></div><div><h2>查阅和排错</h2><a href="reference.html">Luau 接口速查</a><a href="troubleshooting.html">插件没有生效怎么办</a></div></nav><main id="main"><div class="trail"><a href="index.html">文档</a> / 编写 Luau 插件</div>
+<article><h1 id="给插件做参数面板">给插件做参数面板</h1>
+<p>玩家想把拖尾调短、速度表移到角落、分身小窗放大时，最好能在游戏里直接完成。TeeWeave 提供两种入口。常规参数用 <code>weave.options</code> 让宿主生成控件，想要预览图、调色板或特殊交互时再写 <code>settings.draw</code>。</p>
+<h2 id="先在客户端试一次">先在客户端试一次</h2>
+<p>按 F1 输入 <code>tw_settings</code>，收起控制台。选中「分身小窗」，点「启用」，等状态变成「运行中」再点「选项」。也可以直接输入 <code>tw_options mini.view</code>。</p>
+<figure><a href="media/mini-options.png" target="_blank" rel="noopener"><img alt="小窗设置界面" src="media/mini-options.png" loading="lazy"></a><figcaption>小窗设置界面 · 点击查看原图</figcaption></figure>
+<ul>
+<li><strong>窗口大小</strong> 改变小窗占用的屏幕面积。<strong>画面放大</strong> 改变窗内看见的世界范围。看不清人物时先试画面放大，挡住 HUD 时先调窗口大小。</li>
+<li><strong>停靠位置</strong> 决定贴哪一个角。水平、垂直边距从这个角向里计算。小窗接近边缘时会自动限制在屏幕内。</li>
+<li><strong>圆角</strong> 控制圆角半径占高度的比例。调成 0 可显示直角。边框细线默认随窗内角色变色。</li>
+<li>拖动滑块，松开后提交。加减按钮每次调一格。左右箭头循环选择。修改会写入此插件的私有存储。</li>
+<li>「恢复默认值」将当前插件的标准参数一起恢复。只做统计、没有外观参数的插件可以不显示这个入口。</li>
+</ul>
+<h2 id="从一个滑块开始">从一个滑块开始</h2>
+<p>假设你只想改变一个数。把以下内容单独存成 <code>font_demo.luau</code>。执行 <code>tw_scan</code> 和 <code>tw_options learn.font</code>，调字号，返回普通菜单看变化。</p>
+<div class="snippet"><div class="code-bar"><span>font_demo.luau</span><a href="samples/font_demo.luau" download>下载 ↓</a><button type="button" class="copy">复制</button></div><pre tabindex="0"><code><span class="c1">-- id=learn.font</span>
+<span class="c1">-- name=可调字号</span>
+
+<span class="kd">local</span><span class="w"> </span><span class="nv">font</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">weave</span><span class="p">.</span><span class="py">options</span><span class="p">.</span><span class="nf">slider</span><span class="p">(</span><span class="s2">&quot;font&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;字号&quot;</span><span class="p">,</span><span class="w"> </span><span class="mi">12</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span><span class="p">,</span><span class="w"> </span><span class="mi">24</span><span class="p">)</span>
+
+<span class="nv">weave</span><span class="p">.</span><span class="nf">on</span><span class="p">(</span><span class="s2">&quot;options.changed&quot;</span><span class="p">,</span><span class="w"> </span><span class="kr">function</span><span class="p">(</span><span class="nv">key</span><span class="p">,</span><span class="w"> </span><span class="nv">value</span><span class="p">)</span>
+<span class="w">    </span><span class="kr">if</span><span class="w"> </span><span class="nv">key</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">&quot;font&quot;</span><span class="w"> </span><span class="kr">then</span><span class="w"> </span><span class="nv">font</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">value</span><span class="w"> </span><span class="kr">end</span>
+<span class="kr">end</span><span class="p">)</span>
+
+<span class="nv">weave</span><span class="p">.</span><span class="nf">on</span><span class="p">(</span><span class="s2">&quot;overlay.draw&quot;</span><span class="p">,</span><span class="w"> </span><span class="kr">function</span><span class="p">(</span><span class="nv">w</span><span class="p">,</span><span class="w"> </span><span class="nv">h</span><span class="p">)</span>
+<span class="w">    </span><span class="nv">weave</span><span class="p">.</span><span class="py">draw</span><span class="p">.</span><span class="nf">text</span><span class="p">(</span><span class="mi">14</span><span class="p">,</span><span class="w"> </span><span class="mi">42</span><span class="p">,</span><span class="w"> </span><span class="nv">font</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;当前字号 &quot;</span><span class="w"> </span><span class="o">..</span><span class="w"> </span><span class="nb">tostring</span><span class="p">(</span><span class="nv">font</span><span class="p">),</span><span class="w"> </span><span class="mh">0x8EF2D7FF</span><span class="p">)</span>
+<span class="kr">end</span><span class="p">)</span>
+</code></pre></div>
+<ol>
+<li><code>"font"</code> 是稳定的内部键，<code>"字号"</code> 是玩家看见的标签。键不要跟着翻译变化。</li>
+<li>后三个参数依次是默认值、最小值、最大值。这里默认 12，闭区间为 6 到 24。</li>
+<li>声明时返回已保存值或默认值。<code>options.changed</code> 不会为了初始化而发一次事件。</li>
+<li>收到新值后更新局部变量。你也可以用 <code>weave.options.get("font")</code> 按键读取已经声明的值，写高频回调时优先缓存。</li>
+<li>把下载来的旧版脚本直接打开，并不会凭空出现滑块。作者要用这些函数把参数和实际效果连起来。</li>
+</ol>
+<h2 id="做一项选择处理一组设置">做一项选择，处理一组设置</h2>
+<p>在<a href="first-mod.html">速度表成品</a>里找到 <code>theme</code>。<code>options.choice("theme", "文字颜色", 1, "薄荷|琥珀|白色")</code> 中的竖线把三项文字分开。默认序号 1 指薄荷。选择琥珀后，事件传来的是数字 2，程序用 <code>colors[2]</code> 找到 <code>0xFFD580FF</code>。</p>
+<p>给速度表加第四种颜色可以分三步。</p>
+<ol>
+<li>在字符串末尾补 <code>|樱粉</code>，保留引号。</li>
+<li>在 <code>colors</code> 数组末尾补 <code>, 0xFF99CCFF</code>。</li>
+<li>保存刷新，进入选项，切到第四项。切换前先检查选择项数量和颜色数组长度一致。</li>
+</ol>
+<p>制作一组设置时，用同名键保存到表里。事件只需写一次 <code>settings[key] = value</code>。如果「粒子数量」会改变缓冲区大小，就在这个事件里按新数量重建一次。改颜色无需重新加载整张地图。</p>
+<h2 id="调出自己的速度表">调出自己的速度表</h2>
+<p>下面的配置器在浏览器本地预览排版并生成一份完整脚本。它使用示例数值演示布局。进游戏后脚本读取当前角色的真实速度。下载文件默认沿用 <code>learn.speed</code>，请替换旧文件，避免重复 ID。</p>
+<section id="designer" class="studio" aria-label="速度表配置器">
+  <div class="studio-top"><strong>速度表预览</strong><span>示例速度 · 12.5 u/tick</span></div>
+  <div class="preview"><img src="media/background.png" alt="速度表位置预览的地图背景" width="1920" height="1080"><output id="badge">速度 12.5 u/tick</output></div>
+  <div class="sliders">
+    <label>字号 <output for="font">12</output><input type="range" id="font" min="6" max="24" value="12"></label>
+    <label>背景不透明度 (%) <output for="opacity">90</output><input type="range" id="opacity" min="0" max="100" value="90"></label>
+    <label>距左侧 <output for="left">12</output><input type="range" id="left" min="0" max="500" value="12"></label>
+    <label>距顶部 <output for="top">82</output><input type="range" id="top" min="0" max="270" value="82"></label>
+  </div>
+  <div class="tones" role="group" aria-label="文字颜色">
+    <button data-theme-index="1" aria-pressed="true"><i></i>薄荷</button>
+    <button data-theme-index="2" aria-pressed="false"><i></i>琥珀</button>
+    <button data-theme-index="3" aria-pressed="false"><i></i>白色</button>
+  </div>
+  <div class="studio-actions">
+    <button type="button" id="save-mod" class="button primary">下载 my_speed.luau ↓</button>
+    <button type="button" id="copy-mod" class="button secondary">复制完整代码</button>
+    <button type="button" id="reset-mod" class="reset">恢复默认值</button>
+  </div>
+  <div class="studio-help">把下载的文件移到 <code>TeeWeave/mods/</code>，覆盖旧版速度表。回到游戏按 F1，执行 <code>tw_scan</code>。进图后用 <code>tw_options learn.speed</code> 继续调整。<a href="first-mod.html">看完整教程 →</a></div>
+  <details><summary>查看当前脚本</summary><pre><code id="current-code">-- id=learn.speed
+-- name=我的速度表
+-- version=1.0
+
+local options = weave.options
+local settings = {
+    font = options.slider(&quot;font&quot;, &quot;字号&quot;, 12, 6, 24),
+    left = options.slider(&quot;left&quot;, &quot;距左侧&quot;, 12, 0, 500),
+    top = options.slider(&quot;top&quot;, &quot;距顶部&quot;, 82, 0, 270),
+    opacity = options.slider(&quot;opacity&quot;, &quot;背景不透明度 (%)&quot;, 90, 0, 100),
+    theme = options.choice(&quot;theme&quot;, &quot;文字颜色&quot;, 1, &quot;薄荷|琥珀|白色&quot;),
+}
+local colors = {0x8EF2D7FF, 0xFFD580FF, 0xFFFFFFFF}
+
+weave.on(&quot;options.changed&quot;, function(key, value)
+    settings[key] = value
+end)
+
+weave.on(&quot;hud.draw&quot;, function(width, height)
+    local id = weave.game.local_id()
+    if id &lt; 0 then return end
+    local player = weave.game.player(id)
+    if player[8] ~= 1 then return end
+
+    local vx, vy = player[3], player[4]
+    local speed = math.sqrt(vx * vx + vy * vy)
+    local label = string.format(&quot;速度 %.1f u/tick&quot;, speed)
+    local bounds = weave.draw.measure(settings.font, label)
+    local w, h = bounds[1] + 16, bounds[2] + 10
+    local x = math.clamp(settings.left, 0, math.max(0, width - w))
+    local y = math.clamp(settings.top, 0, math.max(0, height - h))
+    local bg = 0x12313A00 + math.round(settings.opacity * 255 / 100)
+
+    weave.draw.rect(x, y, w, h, bg, 5)
+    weave.draw.text(x + 8, y + 5, settings.font, label, colors[settings.theme])
+end)
+</code></pre></details>
+  <noscript>交互预览需要 JavaScript。打开第一课可以直接下载默认脚本。</noscript>
+</section>
+
+
+<p>配置器会改写 <a href="first-mod.html">完整代码</a> 的五个默认值。脚本内容变化后，宿主会分配新的私有存储。若只是想调整已经装好的速度表，直接在客户端点「选项」就能保留当前文件和其他设置。</p>
+<h2 id="可接受的输入">可接受的输入</h2>
+<div class="wide" tabindex="0"><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>约定</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>声明时机</td>
+<td>文件顶层初始化期间。不要在每帧回调里注册。</td>
+</tr>
+<tr>
+<td>每个 Mod 的标准参数</td>
+<td>最多 32 项。超出一页时在面板底部翻页。</td>
+</tr>
+<tr>
+<td>参数键</td>
+<td>1 到 48 个小写英文字母、数字、下划线或短横线，同一 Mod 内唯一。</td>
+</tr>
+<tr>
+<td>显示标签</td>
+<td>每个标签为 1 到 96 字节 UTF-8，不能含换行或其他 ASCII 控制符。</td>
+</tr>
+<tr>
+<td>数值范围</td>
+<td>整数，绝对值最多 1,000,000。最小值严格小于最大值，默认值必须在范围内。</td>
+</tr>
+<tr>
+<td>选择项</td>
+<td>2 到 8 项，按 <code>|</code> 分开，从 1 编号，不能有空项。</td>
+</tr>
+<tr>
+<td>小数</td>
+<td>用整数倍率表达。例如声明 50 到 300 的百分比，计算时除以 100 得到 0.5 到 3。</td>
+</tr>
+<tr>
+<td>保存</td>
+<td>标准选项共用私有存储的 <code>tw.options</code> 键。自己写存储时避开这个键。保存失败时原值保留。</td>
+</tr>
+<tr>
+<td>多人开发</td>
+<td>不同 Mod 可使用相同参数名。只有所属 Mod 收到变更，重置不会更改其他 Mod。</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="自己画一个带预览的按钮">自己画一个带预览的按钮</h2>
+<p>要做像聊天气泡那样的面板，可以完全接管自己的内容区。下面的插件提供一个开关。点击按钮后，面板右边同步改变，回到菜单再看屏幕上的标记。</p>
+<div class="snippet"><div class="code-bar"><span>preview.luau</span><a href="samples/preview.luau" download>下载 ↓</a><button type="button" class="copy">复制</button></div><pre tabindex="0"><code><span class="c1">-- id=learn.preview</span>
+<span class="c1">-- name=自绘设置练习</span>
+
+<span class="kd">local</span><span class="w"> </span><span class="nv">show</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">weave</span><span class="p">.</span><span class="py">storage</span><span class="p">.</span><span class="nf">read</span><span class="p">(</span><span class="s2">&quot;visible&quot;</span><span class="p">)</span><span class="w"> </span><span class="o">~=</span><span class="w"> </span><span class="s2">&quot;no&quot;</span>
+<span class="kd">local</span><span class="w"> </span><span class="nv">failed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span>
+
+<span class="nv">weave</span><span class="p">.</span><span class="nf">on</span><span class="p">(</span><span class="s2">&quot;settings.draw&quot;</span><span class="p">,</span><span class="w"> </span><span class="kr">function</span><span class="p">(</span><span class="nv">w</span><span class="p">,</span><span class="w"> </span><span class="nv">h</span><span class="p">,</span><span class="w"> </span><span class="nv">mx</span><span class="p">,</span><span class="w"> </span><span class="nv">my</span><span class="p">,</span><span class="w"> </span><span class="nv">clicked</span><span class="p">,</span><span class="w"> </span><span class="nv">held</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">local</span><span class="w"> </span><span class="nv">hover</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">mx</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mi">16</span><span class="w"> </span><span class="ow">and</span><span class="w"> </span><span class="nv">mx</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">176</span><span class="w"> </span><span class="ow">and</span><span class="w"> </span><span class="nv">my</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mi">20</span><span class="w"> </span><span class="ow">and</span><span class="w"> </span><span class="nv">my</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">56</span>
+<span class="w">    </span><span class="kr">if</span><span class="w"> </span><span class="nv">clicked</span><span class="w"> </span><span class="ow">and</span><span class="w"> </span><span class="nv">hover</span><span class="w"> </span><span class="kr">then</span>
+<span class="w">        </span><span class="kd">local</span><span class="w"> </span><span class="nv">nextValue</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">not</span><span class="w"> </span><span class="nv">show</span>
+<span class="w">        </span><span class="kd">local</span><span class="w"> </span><span class="nv">ok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">weave</span><span class="p">.</span><span class="py">storage</span><span class="p">.</span><span class="nf">write</span><span class="p">(</span><span class="s2">&quot;visible&quot;</span><span class="p">,</span><span class="w"> </span><span class="kr">if</span><span class="w"> </span><span class="nv">nextValue</span><span class="w"> </span><span class="kr">then</span><span class="w"> </span><span class="s2">&quot;yes&quot;</span><span class="w"> </span><span class="kr">else</span><span class="w"> </span><span class="s2">&quot;no&quot;</span><span class="p">)</span>
+<span class="w">        </span><span class="nv">failed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">not</span><span class="w"> </span><span class="nv">ok</span>
+<span class="w">        </span><span class="kr">if</span><span class="w"> </span><span class="nv">ok</span><span class="w"> </span><span class="kr">then</span><span class="w"> </span><span class="nv">show</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">nextValue</span><span class="w"> </span><span class="kr">end</span>
+<span class="w">    </span><span class="kr">end</span>
+
+<span class="w">    </span><span class="kd">local</span><span class="w"> </span><span class="nv">fill</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kr">if</span><span class="w"> </span><span class="nv">hover</span><span class="w"> </span><span class="kr">then</span><span class="w"> </span><span class="mh">0x397769FF</span><span class="w"> </span><span class="kr">else</span><span class="w"> </span><span class="mh">0x21554EFF</span>
+<span class="w">    </span><span class="nv">weave</span><span class="p">.</span><span class="py">draw</span><span class="p">.</span><span class="nf">rect</span><span class="p">(</span><span class="mi">16</span><span class="p">,</span><span class="w"> </span><span class="mi">20</span><span class="p">,</span><span class="w"> </span><span class="mi">160</span><span class="p">,</span><span class="w"> </span><span class="mi">36</span><span class="p">,</span><span class="w"> </span><span class="nv">fill</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">local</span><span class="w"> </span><span class="nv">text</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kr">if</span><span class="w"> </span><span class="nv">show</span><span class="w"> </span><span class="kr">then</span><span class="w"> </span><span class="s2">&quot;显示标记 · 已开&quot;</span><span class="w"> </span><span class="kr">else</span><span class="w"> </span><span class="s2">&quot;显示标记 · 已关&quot;</span>
+<span class="w">    </span><span class="nv">weave</span><span class="p">.</span><span class="py">draw</span><span class="p">.</span><span class="nf">text</span><span class="p">(</span><span class="mi">26</span><span class="p">,</span><span class="w"> </span><span class="mi">29</span><span class="p">,</span><span class="w"> </span><span class="mi">15</span><span class="p">,</span><span class="w"> </span><span class="nv">text</span><span class="p">,</span><span class="w"> </span><span class="mh">0xFFFFFFFF</span><span class="p">)</span>
+<span class="w">    </span><span class="kr">if</span><span class="w"> </span><span class="nv">show</span><span class="w"> </span><span class="kr">then</span>
+<span class="w">        </span><span class="nv">weave</span><span class="p">.</span><span class="py">draw</span><span class="p">.</span><span class="nf">rect</span><span class="p">(</span><span class="nv">w</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">52</span><span class="p">,</span><span class="w"> </span><span class="mi">24</span><span class="p">,</span><span class="w"> </span><span class="mi">28</span><span class="p">,</span><span class="w"> </span><span class="mi">28</span><span class="p">,</span><span class="w"> </span><span class="mh">0x84EACBFF</span><span class="p">,</span><span class="w"> </span><span class="mi">14</span><span class="p">)</span>
+<span class="w">    </span><span class="kr">end</span>
+<span class="w">    </span><span class="kr">if</span><span class="w"> </span><span class="nv">failed</span><span class="w"> </span><span class="kr">then</span>
+<span class="w">        </span><span class="nv">weave</span><span class="p">.</span><span class="py">draw</span><span class="p">.</span><span class="nf">text</span><span class="p">(</span><span class="mi">16</span><span class="p">,</span><span class="w"> </span><span class="mi">66</span><span class="p">,</span><span class="w"> </span><span class="mi">13</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;没有保存，请检查存储空间&quot;</span><span class="p">,</span><span class="w"> </span><span class="mh">0xFFA18FFF</span><span class="p">)</span>
+<span class="w">    </span><span class="kr">end</span>
+<span class="kr">end</span><span class="p">)</span>
+
+<span class="nv">weave</span><span class="p">.</span><span class="nf">on</span><span class="p">(</span><span class="s2">&quot;overlay.draw&quot;</span><span class="p">,</span><span class="w"> </span><span class="kr">function</span><span class="p">(</span><span class="nv">w</span><span class="p">,</span><span class="w"> </span><span class="nv">h</span><span class="p">)</span>
+<span class="w">    </span><span class="kr">if</span><span class="w"> </span><span class="nv">show</span><span class="w"> </span><span class="kr">then</span><span class="w"> </span><span class="nv">weave</span><span class="p">.</span><span class="py">draw</span><span class="p">.</span><span class="nf">rect</span><span class="p">(</span><span class="nv">w</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">32</span><span class="p">,</span><span class="w"> </span><span class="mi">12</span><span class="p">,</span><span class="w"> </span><span class="mi">18</span><span class="p">,</span><span class="w"> </span><span class="mi">18</span><span class="p">,</span><span class="w"> </span><span class="mh">0x84EACBFF</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span><span class="p">)</span><span class="w"> </span><span class="kr">end</span>
+<span class="kr">end</span><span class="p">)</span>
+</code></pre></div>
+<ul>
+<li><code>w, h</code> 是内容区尺寸，原点在内容区左上角。这里的高度不固定为 300。</li>
+<li><code>mx, my</code> 是相对鼠标位置，离开内容区时为 -1。<code>clicked</code> 只在按下的那帧成立。每帧用 <code>held</code> 翻转开关会造成闪烁。</li>
+<li>宿主绘制标题、来源和返回按钮，并裁剪脚本的绘制。插件无法通过这块面板确认权限。</li>
+<li>同一个插件同时声明标准参数和 <code>settings.draw</code> 时，顶部会出现「自定义」和「参数」切换按钮。标准参数的恢复按钮仅管理标准参数，自绘页的数据由作者处理。</li>
+<li><code>storage.read</code> 没找到键时返回 <code>nil</code>。<code>storage.write</code> 接收字符串，返回布尔值。每个插件每秒最多尝试写 32 次。拖动时用内存做预览，松手再写入。</li>
+</ul>
+<p>练习完成后运行 <code>tw_disable learn.preview</code> 和 <code>tw_disable learn.font</code>，就能单独保留速度表。</p></article><nav class="pager" aria-label="相邻章节"><a href="first-mod.html">← 从零写第一个插件</a><a href="ai.html">让 AI 帮你写插件 →</a></nav></main>
+<aside><nav aria-label="本页目录"><b>本页内容</b><a href="#先在客户端试一次">先在客户端试一次</a><a href="#从一个滑块开始">从一个滑块开始</a><a href="#做一项选择处理一组设置">做一项选择，处理一组设置</a><a href="#调出自己的速度表">调出自己的速度表</a><a href="#可接受的输入">可接受的输入</a><a href="#自己画一个带预览的按钮">自己画一个带预览的按钮</a></nav></aside></div>
+<footer><div><small>TeeWeave　/　Windows x64　·　DDNet 20.3　·　SDK ABI 1.0</small>
+<a href="#page-top">回到顶部 ↑</a></div></footer><dialog id="search" aria-label="搜索文档">
+<form method="dialog"><label for="query">搜索文档</label><button aria-label="关闭搜索">Esc</button></form>
+<input id="query" type="search" placeholder="输入功能、命令或接口名称…" autocomplete="off" autofocus>
+<div id="results" aria-live="polite"></div><p>↑ ↓ 选择结果　Enter 跳转　Esc 关闭</p></dialog><div id="notice" role="status" aria-live="polite"></div></body></html>

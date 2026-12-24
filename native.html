@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="zh-CN" id="page-top"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="TeeWeave 中文文档。安装、调整、编写 DDNet 插件，学习 Luau 脚本和 C++ SDK。">
+<title>从零编译一个 C++ 插件 · TeeWeave 文档</title>
+<link rel="icon" type="image/svg+xml" href="mark.svg"><link rel="stylesheet" href="site.css">
+<script src="search.js" defer></script><script src="site.js" defer></script>
+</head><body class="reader"><a href="#main" class="skip">跳至正文</a>
+<header><div class="top">
+<a class="brand" href="index.html"><img src="mark.svg" width="36" height="36" alt="">TeeWeave <span>文档</span></a>
+<nav class="primary-nav" aria-label="快捷入口">
+<a href="install.html">玩家指南</a><a href="first-mod.html">插件教程</a>
+<a href="reference.html">接口速查</a><a href="options.html#designer">速度表配置器</a></nav>
+<button type="button" id="find" aria-label="搜索文档" aria-keyshortcuts="Control+k Meta+k">
+<svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>
+<span>搜索文档</span><kbd>Ctrl K</kbd></button>
+<button id="menu" type="button" aria-controls="contents" aria-expanded="false" aria-label="目录">
+<svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button></div></header>
+<div class="layout"><nav id="contents" aria-label="文档目录"><div><h2>了解 TeeWeave</h2><a href="project.html">TeeWeave 如何工作</a><a href="install.html">安装、启用与调整效果</a><a href="examples.html">五份参考插件怎么用</a><a href="trust.html">权限、依赖与冲突</a></div><div><h2>编写 Luau 插件</h2><a href="first-mod.html">从零写第一个插件</a><a href="options.html">给插件做参数面板</a><a href="ai.html">让 AI 帮你写插件</a><a href="sharing.html">让两个插件一起工作</a></div><div><h2>原生开发</h2><a href="native.html" aria-current="page">从零编译一个 C++ 插件</a><a href="rendering.html">渲染、视角与底层扩展</a></div><div><h2>查阅和排错</h2><a href="reference.html">Luau 接口速查</a><a href="troubleshooting.html">插件没有生效怎么办</a></div></nav><main id="main"><div class="trail"><a href="index.html">文档</a> / 原生开发</div>
+<article><h1 id="从零编译一个-c-插件">从零编译一个 C++ 插件</h1>
+<p>这一课用一个很小的原生服务演示整条开发流程。DLL 计算二维向量的长度，Luau 消费者传入 3 和 4，拿到 5。这样即使不进地图，也能分清是哪一步出了问题。</p>
+<p>向量长度本来就可以用 Luau 算。选这个例子是为了方便核对。实际项目中，可以把大量碰撞采样、几何处理或可复用算法移到原生层，让脚本继续决定显示方式。</p>
+<h2 id="1-准备目录和工具">1. 准备目录和工具</h2>
+<p>使用 Windows x64、Visual Studio 2022 的「使用 C++ 的桌面开发」工作负载或相应 Build Tools，安装 MSVC x64 工具、Windows SDK、CMake 3.24 或更高版本和 Ninja。使用客户端便携包里的 <code>SDK</code>，便于直接测试。</p>
+<ol>
+<li>退出正在使用该测试目录的客户端。给实验使用一份干净的体验包。</li>
+<li>在资源管理器打开 <code>SDK</code>，确认能看到 <code>cmake-windows.cmd</code> 和 <code>include/teeweave/sdk.hpp</code>。</li>
+<li>在地址栏输入 <code>cmd</code> 并回车。以下命令都在这个 CMD 里运行，保持当前目录为 <code>SDK</code>。</li>
+<li>执行 <code>cmake-windows.cmd --version</code>，检查包装脚本能找到工具链。若窗口只显示错误，先在 Visual Studio Installer 确认 x64 组件。</li>
+<li>新建 <code>lesson-native</code> 文件夹。用编辑器创建下面三个文件，注意不要多出 <code>.txt</code>。</li>
+</ol>
+<div class="snippet"><div class="code-bar"><span>文本</span><button type="button" class="copy">复制</button></div><pre tabindex="0"><code>SDK/
+  cmake-windows.cmd
+  include/teeweave/
+    sdk.h
+    sdk.hpp
+  lesson-native/
+    CMakeLists.txt
+    plugin.cpp
+    manifest.ini
+</code></pre></div>
+<h2 id="2-写清单">2. 写清单</h2>
+<p>保存为 <code>lesson-native/manifest.ini</code>。文件名 <code>LessonMath.dll</code> 必须和构建结果一致。默认禁用，等玩家核对再打开。</p>
+<div class="snippet"><div class="code-bar"><span>manifest.ini</span><a href="samples/manifest.ini" download>下载 ↓</a><button type="button" class="copy">复制</button></div><pre tabindex="0"><code><span class="k">[mod]</span>
+<span class="na">id</span><span class="o">=</span><span class="s">lesson.math</span>
+<span class="na">name</span><span class="o">=</span><span class="s">Lesson Math</span>
+<span class="na">version</span><span class="o">=</span><span class="s">1.0</span>
+<span class="na">library</span><span class="o">=</span><span class="s">LessonMath.dll</span>
+<span class="na">default</span><span class="o">=</span><span class="s">0</span>
+</code></pre></div>
+<p>这里的 <code>version</code> 是插件自己的版本。示例只使用公共 SDK，无需填客户端构建标识。</p>
+<h2 id="3-写-c-入口和服务">3. 写 C++ 入口和服务</h2>
+<p>保存为 <code>lesson-native/plugin.cpp</code>。</p>
+<div class="snippet"><div class="code-bar"><span>plugin.cpp</span><a href="samples/plugin.cpp" download>下载 ↓</a><button type="button" class="copy">复制</button></div><pre tabindex="0"><code><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;teeweave/sdk.hpp&gt;</span>
+
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cmath&gt;</span>
+
+<span class="k">namespace</span>
+<span class="p">{</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">CLessonMath</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">teeweave</span><span class="o">::</span><span class="n">Host</span><span class="w"> </span><span class="n">m_Host</span><span class="p">;</span>
+
+<span class="w">    </span><span class="k">static</span><span class="w"> </span><span class="n">TwValue</span><span class="w"> </span><span class="nf">Length</span><span class="p">(</span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">TwCall</span><span class="w"> </span><span class="o">*</span><span class="n">pCall</span><span class="p">)</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">X</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">pCall</span><span class="o">-&gt;</span><span class="n">args</span><span class="p">[</span><span class="mi">0</span><span class="p">].</span><span class="n">number</span><span class="p">;</span>
+<span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">Y</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">pCall</span><span class="o">-&gt;</span><span class="n">args</span><span class="p">[</span><span class="mi">1</span><span class="p">].</span><span class="n">number</span><span class="p">;</span>
+<span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">Result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">hypot</span><span class="p">(</span><span class="n">X</span><span class="p">,</span><span class="w"> </span><span class="n">Y</span><span class="p">);</span>
+<span class="w">        </span><span class="k">if</span><span class="p">(</span><span class="o">!</span><span class="n">std</span><span class="o">::</span><span class="n">isfinite</span><span class="p">(</span><span class="n">Result</span><span class="p">))</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="n">TwError</span><span class="p">(</span><span class="s">&quot;vector length out of range&quot;</span><span class="p">);</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">TwNumber</span><span class="p">(</span><span class="n">Result</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="k">public</span><span class="o">:</span>
+<span class="w">    </span><span class="k">explicit</span><span class="w"> </span><span class="n">CLessonMath</span><span class="p">(</span><span class="n">teeweave</span><span class="o">::</span><span class="n">Host</span><span class="w"> </span><span class="n">Host</span><span class="p">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">m_Host</span><span class="p">(</span><span class="n">Host</span><span class="p">)</span><span class="w"> </span><span class="p">{}</span>
+
+<span class="w">    </span><span class="kt">bool</span><span class="w"> </span><span class="n">Load</span><span class="p">()</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">m_Host</span><span class="p">.</span><span class="n">Provide</span><span class="p">(</span><span class="s">&quot;lesson.math.length&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;number,number-&gt;number&quot;</span><span class="p">,</span>
+<span class="w">            </span><span class="s">&quot;Length of a 2D vector.&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">Length</span><span class="p">,</span><span class="w"> </span><span class="k">this</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">};</span>
+<span class="p">}</span>
+
+<span class="k">extern</span><span class="w"> </span><span class="s">&quot;C&quot;</span><span class="w"> </span><span class="n">TW_EXPORT</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">TwPlugin</span><span class="w"> </span><span class="o">*</span><span class="n">TeeWeavePlugin</span><span class="p">(</span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">Major</span><span class="p">,</span><span class="w"> </span><span class="kt">uint32_t</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">teeweave</span><span class="o">::</span><span class="n">Plugin</span><span class="o">&lt;</span><span class="n">CLessonMath</span><span class="o">&gt;</span><span class="p">(</span><span class="n">Major</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;lesson.math&quot;</span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>按宿主找到插件的顺序阅读这段代码。</p>
+<ol>
+<li>Windows 加载 DLL 后，宿主查找导出的 <code>TeeWeavePlugin</code>。<code>extern "C"</code> 固定 C 链接，<code>TW_EXPORT</code> 导出符号。</li>
+<li><code>teeweave::Plugin&lt;CLessonMath&gt;</code> 提供插件描述符、创建和销毁入口。ABI 大版本不匹配时拒绝加载。末尾的字符串必须与清单 ID 一致。</li>
+<li>构造函数收到 <code>teeweave::Host</code>，它封装宿主函数表。<code>Load()</code> 负责注册本插件提供的能力。返回 <code>false</code> 表示初始化失败。</li>
+<li>注册的服务名 <code>lesson.math.length</code> 以插件 ID 为前缀。<code>number,number-&gt;number</code> 的两个参数和一个返回值由注册表校验。</li>
+<li>脚本调用服务时，<code>TwCall</code> 带来参数。C++ 数组从 0 开始，所以第二项是 <code>args[1]</code>。用 <code>TwNumber</code> 返回数字，无法处理时用 <code>TwError</code> 报告。</li>
+</ol>
+<h2 id="4-写构建文件">4. 写构建文件</h2>
+<p>保存为 <code>lesson-native/CMakeLists.txt</code>。只包含 SDK 头文件，无需把 DDNet 编到 DLL 里。</p>
+<div class="snippet"><div class="code-bar"><span>CMakeLists.txt</span><a href="samples/CMakeLists.txt" download>下载 ↓</a><button type="button" class="copy">复制</button></div><pre tabindex="0"><code><span class="nb">cmake_minimum_required</span><span class="p">(</span><span class="s">VERSION</span><span class="w"> </span><span class="s">3.24</span><span class="p">)</span>
+<span class="nb">project</span><span class="p">(</span><span class="s">LessonMath</span><span class="w"> </span><span class="s">LANGUAGES</span><span class="w"> </span><span class="s">CXX</span><span class="p">)</span>
+<span class="nb">add_library</span><span class="p">(</span><span class="s">LessonMath</span><span class="w"> </span><span class="s">SHARED</span><span class="w"> </span><span class="s">plugin.cpp</span><span class="p">)</span>
+<span class="nb">target_compile_features</span><span class="p">(</span><span class="s">LessonMath</span><span class="w"> </span><span class="s">PRIVATE</span><span class="w"> </span><span class="s">cxx_std_17</span><span class="p">)</span>
+<span class="nb">target_compile_options</span><span class="p">(</span><span class="s">LessonMath</span><span class="w"> </span><span class="s">PRIVATE</span><span class="w"> </span><span class="s">/utf-8</span><span class="w"> </span><span class="s">/W4</span><span class="w"> </span><span class="s">/EHsc</span><span class="p">)</span>
+<span class="nb">target_include_directories</span><span class="p">(</span><span class="s">LessonMath</span><span class="w"> </span><span class="s">PRIVATE</span><span class="w"> </span><span class="s2">&quot;../include&quot;</span><span class="p">)</span>
+<span class="nb">set_target_properties</span><span class="p">(</span><span class="s">LessonMath</span><span class="w"> </span><span class="s">PROPERTIES</span>
+<span class="w">    </span><span class="s">MSVC_RUNTIME_LIBRARY</span><span class="w"> </span><span class="s2">&quot;MultiThreaded$&lt;$&lt;CONFIG:Debug&gt;:Debug&gt;&quot;</span><span class="p">)</span>
+</code></pre></div>
+<p>在 <code>SDK</code> 目录的 CMD 里顺序执行下面两条命令。第一条生成构建目录，第二条编译和链接。</p>
+<div class="snippet"><div class="code-bar"><span>命令提示符</span><button type="button" class="copy">复制</button></div><pre tabindex="0"><code>cmake-windows.cmd -S lesson-native -B out-lesson -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake-windows.cmd --build out-lesson --target LessonMath
+</code></pre></div>
+<p>找到 <code>out-lesson\LessonMath.dll</code>。不需要把 <code>.obj</code>、<code>.lib</code>、<code>.exp</code> 或整个构建目录交给玩家。</p>
+<h2 id="5-安装自己刚编译的-dll">5. 安装自己刚编译的 DLL</h2>
+<p>下面使用便携包里 <code>SDK</code> 的相对路径。若只解压了独立 SDK 压缩包，请将文件手动放到测试客户端旁的同名目录。首次安装先确认目标文件夹为空。</p>
+<div class="snippet"><div class="code-bar"><span>命令提示符</span><button type="button" class="copy">复制</button></div><pre tabindex="0"><code><span class="k">mkdir</span> ..\TeeWeave\mods\lesson-math
+<span class="k">copy</span> lesson-native\manifest.ini ..\TeeWeave\mods\lesson-math\
+<span class="k">copy</span> out-lesson\LessonMath.dll ..\TeeWeave\mods\lesson-math\
+..\twctl.exe info lesson.math
+</code></pre></div>
+<p>核对清单、路径、摘要。原生 DLL 具有当前游戏进程能使用的系统权限。只对来源可核验、你愿意执行的文件继续操作。<strong>不要给陌生 DLL 批量授权。</strong></p>
+<div class="snippet"><div class="code-bar"><span>命令提示符</span><button type="button" class="copy">复制</button></div><pre tabindex="0"><code>..\twctl.exe trust lesson.math
+..\twctl.exe enable lesson.math
+</code></pre></div>
+<p>第一条会要求输入大写 <code>TRUST</code>。摘要用于识别文件内容。换了 DLL，需要再次核对和信任。启用是另一个动作。</p>
+<h2 id="6-写-luau-消费者">6. 写 Luau 消费者</h2>
+<p>把下面文件存到客户端的 <code>TeeWeave/mods/use_math.luau</code>，它和 <code>lesson-math</code> 文件夹平级。</p>
+<div class="snippet"><div class="code-bar"><span>use_math.luau</span><a href="samples/use_math.luau" download>下载 ↓</a><button type="button" class="copy">复制</button></div><pre tabindex="0"><code><span class="c1">-- id=lesson.consumer</span>
+<span class="c1">-- requires=lesson.math</span>
+<span class="c1">-- name=原生服务测试</span>
+
+<span class="kd">local</span><span class="w"> </span><span class="nv">answer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">weave</span><span class="p">.</span><span class="py">lesson</span><span class="p">.</span><span class="py">math</span><span class="p">.</span><span class="nf">length</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">)</span>
+<span class="nb">assert</span><span class="p">(</span><span class="nv">answer</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;长度服务应返回 5&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;LessonMath&quot;</span><span class="p">,</span><span class="w"> </span><span class="nv">answer</span><span class="p">)</span>
+
+<span class="nv">weave</span><span class="p">.</span><span class="nf">on</span><span class="p">(</span><span class="s2">&quot;hud.draw&quot;</span><span class="p">,</span><span class="w"> </span><span class="kr">function</span><span class="p">(</span><span class="nv">w</span><span class="p">,</span><span class="w"> </span><span class="nv">h</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">local</span><span class="w"> </span><span class="nv">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">weave</span><span class="p">.</span><span class="py">game</span><span class="p">.</span><span class="nf">player</span><span class="p">(</span><span class="nv">weave</span><span class="p">.</span><span class="py">game</span><span class="p">.</span><span class="nf">local_id</span><span class="p">())</span>
+<span class="w">    </span><span class="kr">if</span><span class="w"> </span><span class="nv">p</span><span class="p">[</span><span class="mi">8</span><span class="p">]</span><span class="w"> </span><span class="o">~=</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="kr">then</span><span class="w"> </span><span class="kr">return</span><span class="w"> </span><span class="kr">end</span>
+<span class="w">    </span><span class="kd">local</span><span class="w"> </span><span class="nv">speed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">weave</span><span class="p">.</span><span class="py">lesson</span><span class="p">.</span><span class="py">math</span><span class="p">.</span><span class="nf">length</span><span class="p">(</span><span class="nv">p</span><span class="p">[</span><span class="mi">3</span><span class="p">],</span><span class="w"> </span><span class="nv">p</span><span class="p">[</span><span class="mi">4</span><span class="p">])</span>
+<span class="w">    </span><span class="nv">weave</span><span class="p">.</span><span class="py">draw</span><span class="p">.</span><span class="nf">text</span><span class="p">(</span><span class="mi">12</span><span class="p">,</span><span class="w"> </span><span class="mi">160</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="nb">string.format</span><span class="p">(</span><span class="s2">&quot;原生速度 %.1f&quot;</span><span class="p">,</span><span class="w"> </span><span class="nv">speed</span><span class="p">),</span><span class="w"> </span><span class="mh">0xFFD580FF</span><span class="p">)</span>
+<span class="kr">end</span><span class="p">)</span>
+</code></pre></div>
+<p>打开测试客户端，按 F1。找到 <code>[lesson.consumer] LessonMath 5</code>。执行 <code>tw_list</code> 确认两个 ID 都是 <code>active</code>。执行 <code>tw_api</code>，在 <code>TeeWeave/api.md</code> 和 <code>TeeWeave/weave.d.luau</code> 里搜索 <code>lesson.math.length</code>。进图后左边还会多一行原生计算的速度。</p>
+<p>服务只注册了一次。运行时从公共描述符生成脚本绑定。你无需替 Luau 再手写一份相同的数学函数。</p>
+<h2 id="7-修改验证卸载">7. 修改、验证、卸载</h2>
+<ul>
+<li>将测试输入改成 <code>(5, 12)</code>，断言改为 13，保存后执行 <code>tw_scan</code>。只有消费脚本变动时，无需重新编译 DLL。</li>
+<li>只关闭 <code>lesson.math</code>，检查消费者的依赖错误。再启用，消费者应一起恢复。</li>
+<li>修改 C++ 后先关闭该测试客户端，重新构建，再替换 DLL。Windows 可能锁定正在加载的文件。重新检查摘要、信任和状态。</li>
+<li>不再使用时退出测试客户端，运行 <code>..\twctl.exe revoke lesson.math</code>，再将消费脚本和插件目录移出 mods。</li>
+<li>独立发布时交付 <code>lesson-math/manifest.ini</code>、<code>lesson-math/LessonMath.dll</code> 以及可选的 <code>use_math.luau</code>。写清 ABI、用途、已知限制和验证过的环境。不要包含你自己的策略文件。</li>
+</ul>
+<h2 id="8-下一步看-sdk-的两个项目">8. 下一步看 SDK 的两个项目</h2>
+<div class="wide" tabindex="0"><table>
+<thead>
+<tr>
+<th>目录</th>
+<th>重点</th>
+<th>建议练习</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SDK/native-example</code></td>
+<td>对象句柄、<code>counter.changed</code> 事件和生命周期</td>
+<td>运行 <code>use_counter.luau</code>，在一次会话重置后观察计数，再给计数器加一个读取服务</td>
+</tr>
+<tr>
+<td><code>SDK/map-example</code></td>
+<td><code>replaces=map</code>、地图分块、可见范围和缓存</td>
+<td>改一个配色，切换原版与自定义渲染器，记录放大缩小时的绘制开销</td>
+</tr>
+</tbody>
+</table></div>
+<p>公共 ABI 和 C++ 封装属于同一份 SDK。不要在 DLL 边界传递标准库容器、异常、跨模块释放的裸对象或临时字符串地址。回调参数只在调用期有效，返回的文本和数字数组要在下一次宿主调用前复制。对象工厂使用句柄和释放函数，卸载时停止自己创建的工作线程。</p>
+<p>访问内部对象或替换后端时另读 <a href="rendering.html">渲染与底层扩展</a>。这类插件对构建标识、头文件和资源所有权有额外要求。</p></article><nav class="pager" aria-label="相邻章节"><a href="sharing.html">← 让两个插件一起工作</a><a href="rendering.html">渲染、视角与底层扩展 →</a></nav></main>
+<aside><nav aria-label="本页目录"><b>本页内容</b><a href="#1-准备目录和工具">1. 准备目录和工具</a><a href="#2-写清单">2. 写清单</a><a href="#3-写-c-入口和服务">3. 写 C++ 入口和服务</a><a href="#4-写构建文件">4. 写构建文件</a><a href="#5-安装自己刚编译的-dll">5. 安装自己刚编译的 DLL</a><a href="#6-写-luau-消费者">6. 写 Luau 消费者</a><a href="#7-修改验证卸载">7. 修改、验证、卸载</a><a href="#8-下一步看-sdk-的两个项目">8. 下一步看 SDK 的两个项目</a></nav></aside></div>
+<footer><div><small>TeeWeave　/　Windows x64　·　DDNet 20.3　·　SDK ABI 1.0</small>
+<a href="#page-top">回到顶部 ↑</a></div></footer><dialog id="search" aria-label="搜索文档">
+<form method="dialog"><label for="query">搜索文档</label><button aria-label="关闭搜索">Esc</button></form>
+<input id="query" type="search" placeholder="输入功能、命令或接口名称…" autocomplete="off" autofocus>
+<div id="results" aria-live="polite"></div><p>↑ ↓ 选择结果　Enter 跳转　Esc 关闭</p></dialog><div id="notice" role="status" aria-live="polite"></div></body></html>

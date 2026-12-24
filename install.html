@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="zh-CN" id="page-top"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="TeeWeave 中文文档。安装、调整、编写 DDNet 插件，学习 Luau 脚本和 C++ SDK。">
+<title>安装、启用与调整效果 · TeeWeave 文档</title>
+<link rel="icon" type="image/svg+xml" href="mark.svg"><link rel="stylesheet" href="site.css">
+<script src="search.js" defer></script><script src="site.js" defer></script>
+</head><body class="reader"><a href="#main" class="skip">跳至正文</a>
+<header><div class="top">
+<a class="brand" href="index.html"><img src="mark.svg" width="36" height="36" alt="">TeeWeave <span>文档</span></a>
+<nav class="primary-nav" aria-label="快捷入口">
+<a href="install.html">玩家指南</a><a href="first-mod.html">插件教程</a>
+<a href="reference.html">接口速查</a><a href="options.html#designer">速度表配置器</a></nav>
+<button type="button" id="find" aria-label="搜索文档" aria-keyshortcuts="Control+k Meta+k">
+<svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>
+<span>搜索文档</span><kbd>Ctrl K</kbd></button>
+<button id="menu" type="button" aria-controls="contents" aria-expanded="false" aria-label="目录">
+<svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button></div></header>
+<div class="layout"><nav id="contents" aria-label="文档目录"><div><h2>了解 TeeWeave</h2><a href="project.html">TeeWeave 如何工作</a><a href="install.html" aria-current="page">安装、启用与调整效果</a><a href="examples.html">五份参考插件怎么用</a><a href="trust.html">权限、依赖与冲突</a></div><div><h2>编写 Luau 插件</h2><a href="first-mod.html">从零写第一个插件</a><a href="options.html">给插件做参数面板</a><a href="ai.html">让 AI 帮你写插件</a><a href="sharing.html">让两个插件一起工作</a></div><div><h2>原生开发</h2><a href="native.html">从零编译一个 C++ 插件</a><a href="rendering.html">渲染、视角与底层扩展</a></div><div><h2>查阅和排错</h2><a href="reference.html">Luau 接口速查</a><a href="troubleshooting.html">插件没有生效怎么办</a></div></nav><main id="main"><div class="trail"><a href="index.html">文档</a> / 了解 TeeWeave</div>
+<article><h1 id="安装启用与调整效果">安装、启用与调整效果</h1>
+<p>先打开维护者提供的 Windows x64 客户端体验包。单独的 SDK 压缩包主要供开发者使用。你需要能看见 <code>TeeWeave.exe</code> 的完整客户端目录。</p>
+<h2 id="第一次启动">第一次启动</h2>
+<ol>
+<li>把整个压缩包解压到单独、可写的新目录。保留原有 DDNet、QmClient 或旧预览的文件。</li>
+<li>双击 <code>TeeWeave.exe</code>。第一次打开可能先看到 DDNet 的语言或玩家设置。按需要完成。</li>
+<li>点「设置 → TeeWeave」，或按 F1 输入 <code>tw_settings</code>，回车后按 F1 收起本地控制台。不要把这些本地命令发到聊天框。</li>
+<li>便携包的五份参考脚本初始关闭。先选中「公开聊天气泡」，点右下方「启用」。状态切成「运行中」后，旁边会出现「选项」。</li>
+<li>点「选项」，把显示时长从 8 秒改成 2 秒，看预览。返回游戏，收到公开聊天时核对气泡。只打开插件不会向服务器发消息。</li>
+</ol>
+<figure><a href="media/manage.png" target="_blank" rel="noopener"><img alt="开发客户端管理页，图中已启用五个示例" src="media/manage.png" loading="lazy"></a><figcaption>开发客户端管理页，图中已启用五个示例 · 点击查看原图</figcaption></figure>
+<p>截图中的 <code>test.backend</code> 用于在隔离的开发客户端内验证图形输出，玩家无需安装。</p>
+<h2 id="可选的插件中心">可选的插件中心</h2>
+<p>新版体验包提供单独的 <code>mod_center.luau</code>。它只接管「设置 → TeeWeave」里的插件列表和调参区。可以保留原版管理页，其他插件照常工作。</p>
+<figure><a href="media/center.png" target="_blank" rel="noopener"><img alt="插件中心选中分身小窗，右侧显示七项可调参数" src="media/center.png" loading="lazy"></a><figcaption>插件中心选中分身小窗，右侧显示七项可调参数 · 点击查看原图</figcaption></figure>
+<ol>
+<li>在 F1 输入 <code>tw_api</code>。打开 <code>TeeWeave/api.md</code>，确认有 <code>manager.replace</code>。如果没有，需要支持插件管理页的新客户端。</li>
+<li>选中「插件中心」。没有这一行时，把 <code>mod_center.luau</code> 放进 <code>TeeWeave/mods/</code>，点「刷新目录」。同一 ID 只保留一份。</li>
+<li>点「启用」。核对 ID <code>mod.center</code> 和权限 <code>ui.manager</code>。只在信任这份脚本时点授权按钮并确认。它能读取已安装的插件清单、公开参数，也能在你点击时提出修改。仅启用不会自动授权。</li>
+<li>只有一个候选且处于自动模式时，授权后会进入新页面。若有多个候选，在原版管理页选定接管 <code>manager</code> 的插件。仍在原版页面时，点顶部「插件中心」。</li>
+<li>在顶部按名称、ID 或运行时搜索。左侧按状态筛选，滚轮翻看列表。选中「分身小窗」并启用，向右拖动「窗口大小」再松手，或者点加减按钮微调。点「停靠位置」切换角落。「恢复默认」只恢复当前插件的标准参数。</li>
+<li>自带面板的插件点「打开选项」或「自定义」。需要额外权限的脚本和原生 DLL 点「详情与权限」，由客户端核对。读不到插件时先清空搜索和状态筛选。</li>
+</ol>
+<p>随时点顶部「原版管理」，或按 F1 输入 <code>tw_settings original</code>。这只影响当前页面。长期停用可用 <code>tw_disable mod.center</code>，要收回权限则在原版管理页撤销。脚本更新后需要重新核对和授权。</p>
+<h2 id="找到插件目录">找到插件目录</h2>
+<p>管理页顶部的「打开目录」会打开程序旁边的 <code>TeeWeave/mods/</code>。手动打开时看下面的相对路径。目录名相近，先辨认哪个包含可执行文件。</p>
+<div class="snippet"><div class="code-bar"><span>文本</span><button type="button" class="copy">复制</button></div><pre tabindex="0"><code>体验包/
+  TeeWeave.exe          启动游戏
+  twctl.exe             管理工具，原生信任由它处理
+  storage.cfg           便携目录的存储位置
+  data/                 客户端资源
+  save/                 本副本的游戏设置和用户文件
+  TeeWeave/
+    mods/               实际安装位置
+    policy/             启用、信任、授权和选择记录
+    storage/            各插件私有数据
+    api.md              执行 tw_api 后生成
+    weave.d.luau        执行 tw_api 后生成
+  SDK/
+    examples/           示例源码副本，不自动加载
+    wiki/               离线文档站
+</code></pre></div>
+<p><code>policy</code>、<code>storage</code> 和导出文件按需生成。新包里看不到它们很正常。</p>
+<h2 id="安装别人发的脚本">安装别人发的脚本</h2>
+<ul>
+<li>收到 <code>my_speed.luau</code> 时，把它直接放进 <code>TeeWeave/mods/</code>。打开资源管理器的「文件扩展名」，确认文件名没有多出 <code>.txt</code>。</li>
+<li>收到 ZIP 时，先解压并核对内容。如果是清单包，目录应为 <code>mods/插件名/manifest.ini</code>，脚本或 DLL 和清单并列。避免出现 <code>mods/插件名/插件名/manifest.ini</code>。</li>
+<li>回到客户端点「刷新目录」，或用 F1 输入 <code>tw_scan</code>。执行 <code>tw_list</code> 查找插件 ID。默认关闭的插件需要手动启用。</li>
+<li>脚本首部没有 <code>-- id=</code> 时，加载器尝试从文件名推导 ID。请以实际列表为准。</li>
+<li>有额外权限请求时先读说明。收到 DLL 时先看 <a href="trust.html">信任与权限</a>。私有存储和策略文件不需要跟着作者的脚本一起安装。</li>
+</ul>
+<h2 id="为什么有些插件没有选项">为什么有些插件没有选项</h2>
+<p>「选项」只对已经运行且声明了参数或自绘面板的插件出现。星屑拖尾可以调整数量，掉水统计服务只负责算数，外观由掉水 HUD 决定。一个数如果被作者直接写死在算法里，宿主无法推断合理的范围、单位或改动后要重建的资源。</p>
+<div class="wide" tabindex="0"><table>
+<thead>
+<tr>
+<th>想调整的效果</th>
+<th>F1 命令</th>
+<th>参数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>聊天气泡</td>
+<td><code>tw_options example.bubbles</code></td>
+<td>时长、字号、底色、预览和恢复默认值</td>
+</tr>
+<tr>
+<td>拖尾</td>
+<td><code>tw_options example.comet</code></td>
+<td>数量、大小、持续时间、散开速度、不透明度、配色</td>
+</tr>
+<tr>
+<td>计数 HUD</td>
+<td><code>tw_options freeze.hud</code></td>
+<td>字号、左右和上下位置、背景不透明度、冻结时的字色</td>
+</tr>
+<tr>
+<td>分身小窗</td>
+<td><code>tw_options mini.view</code></td>
+<td>窗口大小、画面放大、停靠位置、两向边距、圆角、边框细线</td>
+</tr>
+<tr>
+<td>教程速度表</td>
+<td><code>tw_options learn.speed</code></td>
+<td>字号、左边距、上边距、背景不透明度、文字颜色</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="更新停用和恢复">更新、停用和恢复</h2>
+<ol>
+<li>临时关闭用「禁用」或 <code>tw_disable mini.view</code>。它会保留安装文件。重新启用同一份文件后，已保存的参数仍可读。</li>
+<li>更新脚本时先留一份备份在 mods 外，替换原文件，再扫描。不要把旧文件改成 <code>old.luau</code> 留在同一目录，文件头 ID 相同仍然会冲突。</li>
+<li>刷新只重建发生变化的模块及受影响的依赖。强制重载用 <code>tw_reload</code>，会重启全部普通 Mod。未持久化的临时状态会清空。</li>
+<li>替换 DLL 时先退出客户端。校验新文件并独立决定是否重新信任。后端选择重启生效。</li>
+<li>想卸载，把文件或包移到 mods 外面再刷新。要恢复内置组件，可以在管理页选原版。其他插件仍可保留。</li>
+<li>更新客户端优先解压到新目录。先核对 API，再按需移入自己的脚本。不要把旧包整个解压覆盖到新版目录。</li>
+</ol>
+<p>下一步可以看 <a href="examples.html">五份参考插件</a>，或直接做 <a href="first-mod.html">第一个插件</a>。</p></article><nav class="pager" aria-label="相邻章节"><a href="project.html">← TeeWeave 如何工作</a><a href="examples.html">五份参考插件怎么用 →</a></nav></main>
+<aside><nav aria-label="本页目录"><b>本页内容</b><a href="#第一次启动">第一次启动</a><a href="#可选的插件中心">可选的插件中心</a><a href="#找到插件目录">找到插件目录</a><a href="#安装别人发的脚本">安装别人发的脚本</a><a href="#为什么有些插件没有选项">为什么有些插件没有选项</a><a href="#更新停用和恢复">更新、停用和恢复</a></nav></aside></div>
+<footer><div><small>TeeWeave　/　Windows x64　·　DDNet 20.3　·　SDK ABI 1.0</small>
+<a href="#page-top">回到顶部 ↑</a></div></footer><dialog id="search" aria-label="搜索文档">
+<form method="dialog"><label for="query">搜索文档</label><button aria-label="关闭搜索">Esc</button></form>
+<input id="query" type="search" placeholder="输入功能、命令或接口名称…" autocomplete="off" autofocus>
+<div id="results" aria-live="polite"></div><p>↑ ↓ 选择结果　Enter 跳转　Esc 关闭</p></dialog><div id="notice" role="status" aria-live="polite"></div></body></html>

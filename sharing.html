@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN" id="page-top"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="TeeWeave 中文文档。安装、调整、编写 DDNet 插件，学习 Luau 脚本和 C++ SDK。">
+<title>让两个插件一起工作 · TeeWeave 文档</title>
+<link rel="icon" type="image/svg+xml" href="mark.svg"><link rel="stylesheet" href="site.css">
+<script src="search.js" defer></script><script src="site.js" defer></script>
+</head><body class="reader"><a href="#main" class="skip">跳至正文</a>
+<header><div class="top">
+<a class="brand" href="index.html"><img src="mark.svg" width="36" height="36" alt="">TeeWeave <span>文档</span></a>
+<nav class="primary-nav" aria-label="快捷入口">
+<a href="install.html">玩家指南</a><a href="first-mod.html">插件教程</a>
+<a href="reference.html">接口速查</a><a href="options.html#designer">速度表配置器</a></nav>
+<button type="button" id="find" aria-label="搜索文档" aria-keyshortcuts="Control+k Meta+k">
+<svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>
+<span>搜索文档</span><kbd>Ctrl K</kbd></button>
+<button id="menu" type="button" aria-controls="contents" aria-expanded="false" aria-label="目录">
+<svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button></div></header>
+<div class="layout"><nav id="contents" aria-label="文档目录"><div><h2>了解 TeeWeave</h2><a href="project.html">TeeWeave 如何工作</a><a href="install.html">安装、启用与调整效果</a><a href="examples.html">五份参考插件怎么用</a><a href="trust.html">权限、依赖与冲突</a></div><div><h2>编写 Luau 插件</h2><a href="first-mod.html">从零写第一个插件</a><a href="options.html">给插件做参数面板</a><a href="ai.html">让 AI 帮你写插件</a><a href="sharing.html" aria-current="page">让两个插件一起工作</a></div><div><h2>原生开发</h2><a href="native.html">从零编译一个 C++ 插件</a><a href="rendering.html">渲染、视角与底层扩展</a></div><div><h2>查阅和排错</h2><a href="reference.html">Luau 接口速查</a><a href="troubleshooting.html">插件没有生效怎么办</a></div></nav><main id="main"><div class="trail"><a href="index.html">文档</a> / 编写 Luau 插件</div>
+<article><h1 id="让两个插件一起工作">让两个插件一起工作</h1>
+<p>把某一项计算从界面里拆出来，另一个作者就能替换外观，保留原有计算。我们做两个独立文件，一个读取玩家速度，另一个负责显示。它们都能单独发布。</p>
+<h2 id="1-提供一项服务">1. 提供一项服务</h2>
+<p>把这段保存为 <code>TeeWeave/mods/motion.luau</code>。服务名以自己的 ID 加点开头。<code>number-&gt;numbers</code> 表示接收一个数字，返回一组数字。</p>
+<div class="snippet"><div class="code-bar"><span>motion.luau</span><a href="samples/motion.luau" download>下载 ↓</a><button type="button" class="copy">复制</button></div><pre tabindex="0"><code><span class="c1">-- id=learn.motion</span>
+<span class="c1">-- name=运动数据服务</span>
+
+<span class="nv">weave</span><span class="p">.</span><span class="nf">provide</span><span class="p">(</span><span class="s2">&quot;learn.motion.read&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;number-&gt;numbers&quot;</span><span class="p">,</span><span class="w"> </span><span class="kr">function</span><span class="p">(</span><span class="nv">id</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">local</span><span class="w"> </span><span class="nv">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">weave</span><span class="p">.</span><span class="py">game</span><span class="p">.</span><span class="nf">player</span><span class="p">(</span><span class="nv">id</span><span class="p">)</span>
+<span class="w">    </span><span class="kr">if</span><span class="w"> </span><span class="nv">p</span><span class="p">[</span><span class="mi">8</span><span class="p">]</span><span class="w"> </span><span class="o">~=</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="kr">then</span><span class="w"> </span><span class="kr">return</span><span class="w"> </span><span class="p">{}</span><span class="w"> </span><span class="kr">end</span>
+<span class="w">    </span><span class="kd">local</span><span class="w"> </span><span class="nv">vx</span><span class="p">,</span><span class="w"> </span><span class="nv">vy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">p</span><span class="p">[</span><span class="mi">3</span><span class="p">],</span><span class="w"> </span><span class="nv">p</span><span class="p">[</span><span class="mi">4</span><span class="p">]</span>
+<span class="w">    </span><span class="kr">return</span><span class="w"> </span><span class="p">{</span><span class="nb">math.sqrt</span><span class="p">(</span><span class="nv">vx</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nv">vx</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nv">vy</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nv">vy</span><span class="p">),</span><span class="w"> </span><span class="nv">vx</span><span class="p">,</span><span class="w"> </span><span class="nv">vy</span><span class="p">}</span>
+<span class="kr">end</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;Player ID to speed, vx and vy in world units per tick. Empty when absent.&quot;</span><span class="p">)</span>
+</code></pre></div>
+<p>执行 <code>tw_scan</code>，再执行 <code>tw_api</code>。打开客户端旁的 <code>TeeWeave/api.md</code>，搜索 <code>learn.motion.read</code>。这一步让你先确认服务已注册。它没有绘制回调，在列表里显示运行中、屏幕上没有新内容属于预期行为。</p>
+<h2 id="2-在另一个文件里使用">2. 在另一个文件里使用</h2>
+<p>将这段存为 <code>motion_badge.luau</code>。第二行声明了直接依赖，加载器据此安排顺序，并给这个脚本生成对应的函数绑定。</p>
+<div class="snippet"><div class="code-bar"><span>motion_badge.luau</span><a href="samples/motion_badge.luau" download>下载 ↓</a><button type="button" class="copy">复制</button></div><pre tabindex="0"><code><span class="c1">-- id=learn.badge</span>
+<span class="c1">-- requires=learn.motion</span>
+<span class="c1">-- name=运动标签</span>
+
+<span class="nv">weave</span><span class="p">.</span><span class="nf">on</span><span class="p">(</span><span class="s2">&quot;hud.draw&quot;</span><span class="p">,</span><span class="w"> </span><span class="kr">function</span><span class="p">(</span><span class="nv">w</span><span class="p">,</span><span class="w"> </span><span class="nv">h</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">local</span><span class="w"> </span><span class="nv">values</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">weave</span><span class="p">.</span><span class="py">learn</span><span class="p">.</span><span class="py">motion</span><span class="p">.</span><span class="nf">read</span><span class="p">(</span><span class="nv">weave</span><span class="p">.</span><span class="py">game</span><span class="p">.</span><span class="nf">local_id</span><span class="p">())</span>
+<span class="w">    </span><span class="kr">if</span><span class="w"> </span><span class="o">#</span><span class="nv">values</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="kr">then</span><span class="w"> </span><span class="kr">return</span><span class="w"> </span><span class="kr">end</span>
+<span class="w">    </span><span class="kd">local</span><span class="w"> </span><span class="nv">label</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">string.format</span><span class="p">(</span><span class="s2">&quot;水平 %+.1f   垂直 %+.1f&quot;</span><span class="p">,</span><span class="w"> </span><span class="nv">values</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span><span class="w"> </span><span class="nv">values</span><span class="p">[</span><span class="mi">3</span><span class="p">])</span>
+<span class="w">    </span><span class="nv">weave</span><span class="p">.</span><span class="py">draw</span><span class="p">.</span><span class="nf">text</span><span class="p">(</span><span class="mi">12</span><span class="p">,</span><span class="w"> </span><span class="mi">122</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="nv">label</span><span class="p">,</span><span class="w"> </span><span class="mh">0xFFFFFFFF</span><span class="p">)</span>
+<span class="kr">end</span><span class="p">)</span>
+</code></pre></div>
+<p>刷新后进图。左右移动时水平速度的符号会变化，跳跃和下落时注意竖直速度的符号。世界坐标的纵轴向下增大。</p>
+<h2 id="3-故意断开依赖">3. 故意断开依赖</h2>
+<ol>
+<li>在 F1 输入 <code>tw_disable learn.motion</code>。标签也会停用，独立的 <code>learn.speed</code> 继续工作。</li>
+<li>执行 <code>tw_list</code>。查找 <code>learn.badge</code> 和缺失依赖的诊断。无需去改加载顺序。</li>
+<li>输入 <code>tw_enable learn.motion</code>。如果标签自身仍启用，依赖恢复后它会重新加载。</li>
+<li>改写显示脚本，改为读取 <code>values[1]</code> 显示总速度。只刷新这个变化，计算服务无需改代码。</li>
+</ol>
+<p>服务可以有许多使用者。数组的字段顺序要写进说明，已经有人使用时避免调换顺序。若一定要更改返回含义，可给新服务另起一个名字，保留旧入口供旧插件使用。</p>
+<h2 id="4-需要主动通知时注册事件">4. 需要主动通知时注册事件</h2>
+<p>下面两份文件演示向订阅者报告达到阈值的时刻。只在从慢到快跨过阈值时触发。没有监听者也可以运行。<code>tick</code> 是收到的游戏快照更新，<code>frame</code> 则跟着动画时间推进。</p>
+<div class="snippet"><div class="code-bar"><span>threshold.luau</span><a href="samples/threshold.luau" download>下载 ↓</a><button type="button" class="copy">复制</button></div><pre tabindex="0"><code><span class="c1">-- id=learn.threshold</span>
+<span class="c1">-- name=速度提醒服务</span>
+
+<span class="kd">local</span><span class="w"> </span><span class="nv">limit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">weave</span><span class="p">.</span><span class="py">options</span><span class="p">.</span><span class="nf">slider</span><span class="p">(</span><span class="s2">&quot;limit&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;速度阈值&quot;</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">30</span><span class="p">)</span>
+<span class="kd">local</span><span class="w"> </span><span class="nv">above</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span>
+<span class="nv">weave</span><span class="p">.</span><span class="nf">event</span><span class="p">(</span><span class="s2">&quot;learn.threshold.crossed&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;number&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;Current speed when crossing the limit.&quot;</span><span class="p">)</span>
+
+<span class="nv">weave</span><span class="p">.</span><span class="nf">on</span><span class="p">(</span><span class="s2">&quot;options.changed&quot;</span><span class="p">,</span><span class="w"> </span><span class="kr">function</span><span class="p">(</span><span class="nv">key</span><span class="p">,</span><span class="w"> </span><span class="nv">value</span><span class="p">)</span>
+<span class="w">    </span><span class="kr">if</span><span class="w"> </span><span class="nv">key</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">&quot;limit&quot;</span><span class="w"> </span><span class="kr">then</span><span class="w"> </span><span class="nv">limit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">value</span><span class="w"> </span><span class="kr">end</span>
+<span class="kr">end</span><span class="p">)</span>
+
+<span class="nv">weave</span><span class="p">.</span><span class="nf">on</span><span class="p">(</span><span class="s2">&quot;session.reset&quot;</span><span class="p">,</span><span class="w"> </span><span class="kr">function</span><span class="p">()</span>
+<span class="w">    </span><span class="nv">above</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span>
+<span class="kr">end</span><span class="p">)</span>
+
+<span class="nv">weave</span><span class="p">.</span><span class="nf">on</span><span class="p">(</span><span class="s2">&quot;tick&quot;</span><span class="p">,</span><span class="w"> </span><span class="kr">function</span><span class="p">(</span><span class="nv">tick</span><span class="p">,</span><span class="w"> </span><span class="nv">switched</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">local</span><span class="w"> </span><span class="nv">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">weave</span><span class="p">.</span><span class="py">game</span><span class="p">.</span><span class="nf">player</span><span class="p">(</span><span class="nv">weave</span><span class="p">.</span><span class="py">game</span><span class="p">.</span><span class="nf">local_id</span><span class="p">())</span>
+<span class="w">    </span><span class="kr">if</span><span class="w"> </span><span class="nv">p</span><span class="p">[</span><span class="mi">8</span><span class="p">]</span><span class="w"> </span><span class="o">~=</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="kr">then</span><span class="w"> </span><span class="nv">above</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="w"> </span><span class="kr">return</span><span class="w"> </span><span class="kr">end</span>
+<span class="w">    </span><span class="kd">local</span><span class="w"> </span><span class="nv">speed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">math.sqrt</span><span class="p">(</span><span class="nv">p</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span><span class="o">^</span><span class="mi">2</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nv">p</span><span class="p">[</span><span class="mi">4</span><span class="p">]</span><span class="o">^</span><span class="mi">2</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">local</span><span class="w"> </span><span class="nv">fast</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">speed</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="nv">limit</span>
+<span class="w">    </span><span class="kr">if</span><span class="w"> </span><span class="nv">fast</span><span class="w"> </span><span class="ow">and</span><span class="w"> </span><span class="ow">not</span><span class="w"> </span><span class="nv">above</span><span class="w"> </span><span class="ow">and</span><span class="w"> </span><span class="ow">not</span><span class="w"> </span><span class="nv">switched</span><span class="w"> </span><span class="kr">then</span>
+<span class="w">        </span><span class="nv">weave</span><span class="p">.</span><span class="nf">emit</span><span class="p">(</span><span class="s2">&quot;learn.threshold.crossed&quot;</span><span class="p">,</span><span class="w"> </span><span class="nv">speed</span><span class="p">)</span>
+<span class="w">    </span><span class="kr">end</span>
+<span class="w">    </span><span class="nv">above</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">fast</span>
+<span class="kr">end</span><span class="p">)</span>
+</code></pre></div>
+<div class="snippet"><div class="code-bar"><span>notice.luau</span><a href="samples/notice.luau" download>下载 ↓</a><button type="button" class="copy">复制</button></div><pre tabindex="0"><code><span class="c1">-- id=learn.notice</span>
+<span class="c1">-- requires=learn.threshold</span>
+<span class="c1">-- name=速度提醒</span>
+
+<span class="kd">local</span><span class="w"> </span><span class="nv">remaining</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span>
+<span class="nv">weave</span><span class="p">.</span><span class="nf">on</span><span class="p">(</span><span class="s2">&quot;learn.threshold.crossed&quot;</span><span class="p">,</span><span class="w"> </span><span class="kr">function</span><span class="p">(</span><span class="nv">speed</span><span class="p">)</span>
+<span class="w">    </span><span class="nv">remaining</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span>
+<span class="kr">end</span><span class="p">)</span>
+<span class="nv">weave</span><span class="p">.</span><span class="nf">on</span><span class="p">(</span><span class="s2">&quot;frame&quot;</span><span class="p">,</span><span class="w"> </span><span class="kr">function</span><span class="p">(</span><span class="nv">dt</span><span class="p">)</span>
+<span class="w">    </span><span class="nv">remaining</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">math.max</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="nv">remaining</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nv">dt</span><span class="p">)</span>
+<span class="kr">end</span><span class="p">)</span>
+<span class="nv">weave</span><span class="p">.</span><span class="nf">on</span><span class="p">(</span><span class="s2">&quot;session.reset&quot;</span><span class="p">,</span><span class="w"> </span><span class="kr">function</span><span class="p">()</span>
+<span class="w">    </span><span class="nv">remaining</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span>
+<span class="kr">end</span><span class="p">)</span>
+<span class="nv">weave</span><span class="p">.</span><span class="nf">on</span><span class="p">(</span><span class="s2">&quot;hud.draw&quot;</span><span class="p">,</span><span class="w"> </span><span class="kr">function</span><span class="p">(</span><span class="nv">w</span><span class="p">,</span><span class="w"> </span><span class="nv">h</span><span class="p">)</span>
+<span class="w">    </span><span class="kr">if</span><span class="w"> </span><span class="nv">remaining</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="kr">then</span>
+<span class="w">        </span><span class="nv">weave</span><span class="p">.</span><span class="py">draw</span><span class="p">.</span><span class="nf">text</span><span class="p">(</span><span class="mi">12</span><span class="p">,</span><span class="w"> </span><span class="mi">140</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;到达设定速度&quot;</span><span class="p">,</span><span class="w"> </span><span class="mh">0xFFD580FF</span><span class="p">)</span>
+<span class="w">    </span><span class="kr">end</span>
+<span class="kr">end</span><span class="p">)</span>
+</code></pre></div>
+<p>玩家只想换提示样式时，替换 <code>learn.notice</code>。想调速度阈值时，打开 <code>tw_options learn.threshold</code>。初次观察到角色时若已超过阈值，上例也会提示一次。若要严格记录连续观测到的变化，参考掉水统计示例中针对第一次采样和角色切换的处理。</p>
+<h2 id="5-共享能力的边界">5. 共享能力的边界</h2>
+<ul>
+<li>服务适合按需读取，事件适合通知变化。依赖要求写真实 Mod ID，文件名和显示名称都不能代替 ID。</li>
+<li>每个脚本的表、全局变量和存储独立。通过已注册服务传数据，避免让别的插件改自己的内部表。</li>
+<li><code>numbers</code> 适合扁平数值批次。脚本接到的是 Luau 数字表，原生对象要通过已注册的类型和不透明句柄传递。</li>
+<li>服务通过同步调用链检查权限。调用者不能凭依赖关系自动获得提供者全部权限。原生代码和跨帧转发仍需独立判断信任。</li>
+<li>加载器会拒绝循环依赖。A 和 B 都需要共同数据时，把共享部分提取成 C，让 A、B 各自依赖 C。</li>
+<li>在 <code>tw_api</code> 导出的类型文件和说明中核对函数名、参数和权限。新增接口可以先做成第三方服务，再由 Luau 或其他运行时生成绑定。</li>
+</ul></article><nav class="pager" aria-label="相邻章节"><a href="ai.html">← 让 AI 帮你写插件</a><a href="native.html">从零编译一个 C++ 插件 →</a></nav></main>
+<aside><nav aria-label="本页目录"><b>本页内容</b><a href="#1-提供一项服务">1. 提供一项服务</a><a href="#2-在另一个文件里使用">2. 在另一个文件里使用</a><a href="#3-故意断开依赖">3. 故意断开依赖</a><a href="#4-需要主动通知时注册事件">4. 需要主动通知时注册事件</a><a href="#5-共享能力的边界">5. 共享能力的边界</a></nav></aside></div>
+<footer><div><small>TeeWeave　/　Windows x64　·　DDNet 20.3　·　SDK ABI 1.0</small>
+<a href="#page-top">回到顶部 ↑</a></div></footer><dialog id="search" aria-label="搜索文档">
+<form method="dialog"><label for="query">搜索文档</label><button aria-label="关闭搜索">Esc</button></form>
+<input id="query" type="search" placeholder="输入功能、命令或接口名称…" autocomplete="off" autofocus>
+<div id="results" aria-live="polite"></div><p>↑ ↓ 选择结果　Enter 跳转　Esc 关闭</p></dialog><div id="notice" role="status" aria-live="polite"></div></body></html>

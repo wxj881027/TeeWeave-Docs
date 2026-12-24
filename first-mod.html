@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="zh-CN" id="page-top"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="TeeWeave 中文文档。安装、调整、编写 DDNet 插件，学习 Luau 脚本和 C++ SDK。">
+<title>从零写第一个插件 · TeeWeave 文档</title>
+<link rel="icon" type="image/svg+xml" href="mark.svg"><link rel="stylesheet" href="site.css">
+<script src="search.js" defer></script><script src="site.js" defer></script>
+</head><body class="reader"><a href="#main" class="skip">跳至正文</a>
+<header><div class="top">
+<a class="brand" href="index.html"><img src="mark.svg" width="36" height="36" alt="">TeeWeave <span>文档</span></a>
+<nav class="primary-nav" aria-label="快捷入口">
+<a href="install.html">玩家指南</a><a href="first-mod.html">插件教程</a>
+<a href="reference.html">接口速查</a><a href="options.html#designer">速度表配置器</a></nav>
+<button type="button" id="find" aria-label="搜索文档" aria-keyshortcuts="Control+k Meta+k">
+<svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>
+<span>搜索文档</span><kbd>Ctrl K</kbd></button>
+<button id="menu" type="button" aria-controls="contents" aria-expanded="false" aria-label="目录">
+<svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button></div></header>
+<div class="layout"><nav id="contents" aria-label="文档目录"><div><h2>了解 TeeWeave</h2><a href="project.html">TeeWeave 如何工作</a><a href="install.html">安装、启用与调整效果</a><a href="examples.html">五份参考插件怎么用</a><a href="trust.html">权限、依赖与冲突</a></div><div><h2>编写 Luau 插件</h2><a href="first-mod.html" aria-current="page">从零写第一个插件</a><a href="options.html">给插件做参数面板</a><a href="ai.html">让 AI 帮你写插件</a><a href="sharing.html">让两个插件一起工作</a></div><div><h2>原生开发</h2><a href="native.html">从零编译一个 C++ 插件</a><a href="rendering.html">渲染、视角与底层扩展</a></div><div><h2>查阅和排错</h2><a href="reference.html">Luau 接口速查</a><a href="troubleshooting.html">插件没有生效怎么办</a></div></nav><main id="main"><div class="trail"><a href="index.html">文档</a> / 编写 Luau 插件</div>
+<article><h1 id="从零写第一个插件">从零写第一个插件</h1>
+<p>这一课只需要 Windows 记事本和一份能启动的 TeeWeave 开发客户端。我们用一个文件做出能跟随主身和分身切换的速度 HUD。先看见第一行文字，再接游戏数据，最后让玩家自己调位置、颜色和字号。</p>
+<p><strong>先看结果。</strong> 走动时数值跟着变，人物停稳后接近零。打开插件的「选项」，改完参数关掉菜单就能看见变化。退出重开，参数仍在。</p>
+<figure><a href="media/speed.png" target="_blank" rel="noopener"><img alt="教程成品在游戏中显示角色速度" src="media/speed.png" loading="lazy"></a><figcaption>教程成品在游戏中显示角色速度 · 点击查看原图</figcaption></figure>
+<p>如果想先试成品，打开<a href="options.html#调出自己的速度表">参数面板与速度表配置器</a>，调好外观后下载 <code>my_speed.luau</code>。按第 1 步找到目录，把文件放进去，回游戏执行 <code>tw_scan</code>。跟着下面从头写时，请先把成品移出插件目录。</p>
+<h2 id="1-找到正确的文件夹">1. 找到正确的文件夹</h2>
+<ol>
+<li>解压完整的 Windows x64 体验包。不要直接在 ZIP 预览窗口里双击程序。找到同一层的 <code>TeeWeave.exe</code>、<code>twctl.exe</code> 和 <code>SDK</code>。</li>
+<li>启动 <code>TeeWeave.exe</code>。按 <strong>F1</strong> 打开本地控制台，输入 <code>tw_settings</code> 后回车，再按一次 <strong>F1</strong> 收起控制台。看到 Mod 列表后，点「打开目录」。</li>
+<li>确认资源管理器的结尾是 <code>TeeWeave\mods</code>。这里的 <code>TeeWeave</code> 是与可执行文件同级的文件夹。<code>SDK\examples</code> 只放参考源码。</li>
+<li>在资源管理器打开「查看 → 显示 → 文件扩展名」。Windows 10 可在「查看」选项卡勾选「文件扩展名」。</li>
+<li>打开记事本，下一步复制代码后按 <strong>Ctrl+Shift+S</strong>。保存类型选「所有文件」，编码选 <strong>UTF-8</strong>，文件名填 <code>my_speed.luau</code>。保存到刚才的 mods 目录。</li>
+<li>回到文件夹，检查完整文件名。<code>my_speed.luau.txt</code> 不会被发现。不要把 Markdown 的三枚反引号或示例说明复制进文件。</li>
+</ol>
+<div class="snippet"><div class="code-bar"><span>文本</span><button type="button" class="copy">复制</button></div><pre tabindex="0"><code>体验包/
+  TeeWeave.exe
+  twctl.exe
+  TeeWeave/
+    mods/
+      my_speed.luau     这一份才会加载
+  SDK/
+    api.md
+    weave.d.luau
+</code></pre></div>
+<p>本课的三个版本使用相同的 ID。<strong>每次替换同一个文件的全部内容</strong>。如果用了网页的下载按钮，移动到 mods 时覆盖旧文件，不要保留浏览器生成的第二份副本。</p>
+<h2 id="2-让插件先打个招呼">2. 让插件先打个招呼</h2>
+<p>把下面整段作为 <code>my_speed.luau</code> 的第一版。这里不需要服务器、开发工具或单独的清单。</p>
+<div class="snippet"><div class="code-bar"><span>hello.luau</span><a href="samples/hello.luau" download>下载 ↓</a><button type="button" class="copy">复制</button></div><pre tabindex="0"><code><span class="c1">-- id=learn.speed</span>
+<span class="c1">-- name=我的速度表</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;速度表已经加载&quot;</span><span class="p">)</span>
+
+<span class="nv">weave</span><span class="p">.</span><span class="nf">on</span><span class="p">(</span><span class="s2">&quot;overlay.draw&quot;</span><span class="p">,</span><span class="w"> </span><span class="kr">function</span><span class="p">(</span><span class="nv">width</span><span class="p">,</span><span class="w"> </span><span class="nv">height</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">local</span><span class="w"> </span><span class="nv">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">width</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">66</span>
+<span class="w">    </span><span class="nv">weave</span><span class="p">.</span><span class="py">draw</span><span class="p">.</span><span class="nf">rect</span><span class="p">(</span><span class="nv">x</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">132</span><span class="p">,</span><span class="w"> </span><span class="mi">23</span><span class="p">,</span><span class="w"> </span><span class="mh">0x12313AF0</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span><span class="p">)</span>
+<span class="w">    </span><span class="nv">weave</span><span class="p">.</span><span class="py">draw</span><span class="p">.</span><span class="nf">text</span><span class="p">(</span><span class="nv">x</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span><span class="p">,</span><span class="w"> </span><span class="mi">12</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;你好，TeeWeave&quot;</span><span class="p">,</span><span class="w"> </span><span class="mh">0x8EF2D7FF</span><span class="p">)</span>
+<span class="kr">end</span><span class="p">)</span>
+</code></pre></div>
+<p>保存。回游戏，按 F1，依次执行下面两行，每行回车一次。</p>
+<div class="snippet"><div class="code-bar"><span>文本</span><button type="button" class="copy">复制</button></div><pre tabindex="0"><code>tw_scan
+tw_list
+</code></pre></div>
+<p>看到 <code>[learn.speed] 速度表已经加载</code> 和 <code>learn.speed | active</code>，就说明脚本启动了。收起控制台，<strong>离开 TeeWeave 管理页</strong>，回到普通主菜单。顶部应出现一块深色圆角底板和一行薄荷色文字。</p>
+<figure><a href="media/hello.png" target="_blank" rel="noopener"><img alt="第一版在普通菜单顶部的文字" src="media/hello.png" loading="lazy"></a><figcaption>第一版在普通菜单顶部的文字 · 点击查看原图</figcaption></figure>
+<p>如果看到 <code>disabled</code>，输入 <code>tw_enable learn.speed</code>。如果根本没有这个 ID，先确认文件夹、扩展名和编码。管理页和权限弹窗会主动隐藏 <code>overlay.draw</code>，避免脚本覆盖确认按钮。</p>
+<h3 id="每一行在做什么">每一行在做什么</h3>
+<div class="wide" tabindex="0"><table>
+<thead>
+<tr>
+<th>代码</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-- id=learn.speed</code></td>
+<td>两个减号表示注释。加载器会额外读取文件头的元数据。ID 用于启用、依赖和设置。</td>
+</tr>
+<tr>
+<td><code>-- name=我的速度表</code></td>
+<td>列表里给人看的名称。换成你喜欢的中文即可。</td>
+</tr>
+<tr>
+<td><code>print(...)</code></td>
+<td>写到本地日志。它在事件外面，加载时只运行一次。</td>
+</tr>
+<tr>
+<td><code>weave.on("overlay.draw", ...)</code></td>
+<td>告诉宿主，画覆盖层时请调用这里的函数。字符串中的事件名要精确匹配。</td>
+</tr>
+<tr>
+<td><code>function(width, height)</code></td>
+<td>函数接收两个参数。宿主每次绘制都会填入当前画布的宽和高。</td>
+</tr>
+<tr>
+<td><code>local x = width / 2 - 66</code></td>
+<td>把宽度为 132 的矩形放在水平中间。66 是矩形宽度的一半。</td>
+</tr>
+<tr>
+<td><code>draw.rect</code></td>
+<td>从左上角开始画矩形。参数依次是横坐标、纵坐标、宽、高、颜色和圆角。</td>
+</tr>
+<tr>
+<td><code>draw.text</code></td>
+<td>依次给它横坐标、纵坐标、字号、字符串和颜色。这里让文字比底板向右挪 10，向下挪 5。</td>
+</tr>
+<tr>
+<td><code>end)</code></td>
+<td><code>end</code> 结束函数，右括号结束外面的 <code>weave.on(</code> 调用。</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>现在亲手改一处。</strong> 把「你好，TeeWeave」替换成自己的昵称，按 Ctrl+S，在 F1 输入 <code>tw_scan</code>。回菜单核对文字。只想重读改过的文件时优先使用这个命令。<code>tw_reload</code> 会重启全部普通 Mod，其他插件的临时计数也会丢失。</p>
+<h2 id="3-接入角色速度">3. 接入角色速度</h2>
+<p>用下面这段覆盖整个文件。执行 <code>tw_scan</code>，进入一张可游玩的地图。菜单上的招呼消失属于预期行为，这次订阅的是游戏 HUD。</p>
+<div class="snippet"><div class="code-bar"><span>velocity.luau</span><a href="samples/velocity.luau" download>下载 ↓</a><button type="button" class="copy">复制</button></div><pre tabindex="0"><code><span class="c1">-- id=learn.speed</span>
+<span class="c1">-- name=我的速度表</span>
+
+<span class="nv">weave</span><span class="p">.</span><span class="nf">on</span><span class="p">(</span><span class="s2">&quot;hud.draw&quot;</span><span class="p">,</span><span class="w"> </span><span class="kr">function</span><span class="p">(</span><span class="nv">width</span><span class="p">,</span><span class="w"> </span><span class="nv">height</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">local</span><span class="w"> </span><span class="nv">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">weave</span><span class="p">.</span><span class="py">game</span><span class="p">.</span><span class="nf">local_id</span><span class="p">()</span>
+<span class="w">    </span><span class="kr">if</span><span class="w"> </span><span class="nv">id</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="kr">then</span><span class="w"> </span><span class="kr">return</span><span class="w"> </span><span class="kr">end</span>
+
+<span class="w">    </span><span class="kd">local</span><span class="w"> </span><span class="nv">player</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">weave</span><span class="p">.</span><span class="py">game</span><span class="p">.</span><span class="nf">player</span><span class="p">(</span><span class="nv">id</span><span class="p">)</span>
+<span class="w">    </span><span class="kr">if</span><span class="w"> </span><span class="nv">player</span><span class="p">[</span><span class="mi">8</span><span class="p">]</span><span class="w"> </span><span class="o">~=</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="kr">then</span><span class="w"> </span><span class="kr">return</span><span class="w"> </span><span class="kr">end</span>
+
+<span class="w">    </span><span class="kd">local</span><span class="w"> </span><span class="nv">vx</span><span class="p">,</span><span class="w"> </span><span class="nv">vy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">player</span><span class="p">[</span><span class="mi">3</span><span class="p">],</span><span class="w"> </span><span class="nv">player</span><span class="p">[</span><span class="mi">4</span><span class="p">]</span>
+<span class="w">    </span><span class="kd">local</span><span class="w"> </span><span class="nv">speed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">math.sqrt</span><span class="p">(</span><span class="nv">vx</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nv">vx</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nv">vy</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nv">vy</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">local</span><span class="w"> </span><span class="nv">label</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">string.format</span><span class="p">(</span><span class="s2">&quot;速度 %.1f u/tick&quot;</span><span class="p">,</span><span class="w"> </span><span class="nv">speed</span><span class="p">)</span>
+
+<span class="w">    </span><span class="nv">weave</span><span class="p">.</span><span class="py">draw</span><span class="p">.</span><span class="nf">rect</span><span class="p">(</span><span class="mi">12</span><span class="p">,</span><span class="w"> </span><span class="mi">82</span><span class="p">,</span><span class="w"> </span><span class="mi">144</span><span class="p">,</span><span class="w"> </span><span class="mi">24</span><span class="p">,</span><span class="w"> </span><span class="mh">0x12313AE8</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span><span class="p">)</span>
+<span class="w">    </span><span class="nv">weave</span><span class="p">.</span><span class="py">draw</span><span class="p">.</span><span class="nf">text</span><span class="p">(</span><span class="mi">20</span><span class="p">,</span><span class="w"> </span><span class="mi">87</span><span class="p">,</span><span class="w"> </span><span class="mi">12</span><span class="p">,</span><span class="w"> </span><span class="nv">label</span><span class="p">,</span><span class="w"> </span><span class="mh">0x8EF2D7FF</span><span class="p">)</span>
+<span class="kr">end</span><span class="p">)</span>
+</code></pre></div>
+<h3 id="数据从哪里来">数据从哪里来</h3>
+<ul>
+<li><code>weave.game.local_id()</code> 给出当前控制的玩家编号。切换分身后它会变化，每帧重新读就能跟随。找不到玩家时得到 -1，提前 <code>return</code> 结束本次绘制。</li>
+<li><code>weave.game.player(id)</code> 返回一个数字表。Luau 表的第一项是 <code>[1]</code>，玩家编号本身却可以是 0。两种编号不要混用。</li>
+<li><code>player[8]</code> 是角色是否有效，1 才能读位置和速度。缺少玩家时是空表，读第八项会得到 <code>nil</code>。<code>~=</code> 表示不相等。不要写成 <code>if not player[8]</code>，Luau 里的数字 0 仍然算真。</li>
+<li><code>player[3]</code> 和 <code>player[4]</code> 是水平、竖直方向的速度分量。宿主已处理网络定点数比例，无需再次除以 256。</li>
+<li><code>math.sqrt(vx * vx + vy * vy)</code> 求速度大小。水平 3、竖直 4 时，结果是 5。这里选择每游戏 Tick 的世界单位数，界面上写 <code>u/tick</code>。它与显示帧率无关。</li>
+<li><code>string.format</code> 把数字放进文字里。<code>%.1f</code> 保留一位小数。换成 <code>%.2f</code>，保存并刷新，就能看到两位小数。</li>
+</ul>
+<p>按住方向键、跳起来、落地站稳，观察哪一刻数字最大。想只看水平速度，把计算那一行换成 <code>local speed = math.abs(vx)</code>。</p>
+<h2 id="4-给玩家一页参数">4. 给玩家一页参数</h2>
+<p>最后一次覆盖文件。下面是完整成品，改完按 Ctrl+S，回到客户端执行 <code>tw_scan</code>。如果直接从这一步开始，也可以把文件放进空的 mods 文件夹。</p>
+<div class="snippet"><div class="code-bar"><span>my_speed.luau</span><a href="samples/my_speed.luau" download>下载 ↓</a><button type="button" class="copy">复制</button></div><pre tabindex="0"><code><span class="c1">-- id=learn.speed</span>
+<span class="c1">-- name=我的速度表</span>
+<span class="c1">-- version=1.0</span>
+
+<span class="kd">local</span><span class="w"> </span><span class="nv">options</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">weave</span><span class="p">.</span><span class="py">options</span>
+<span class="kd">local</span><span class="w"> </span><span class="nv">settings</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nv">font</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">options</span><span class="p">.</span><span class="nf">slider</span><span class="p">(</span><span class="s2">&quot;font&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;字号&quot;</span><span class="p">,</span><span class="w"> </span><span class="mi">12</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span><span class="p">,</span><span class="w"> </span><span class="mi">24</span><span class="p">),</span>
+<span class="w">    </span><span class="nv">left</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">options</span><span class="p">.</span><span class="nf">slider</span><span class="p">(</span><span class="s2">&quot;left&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;距左侧&quot;</span><span class="p">,</span><span class="w"> </span><span class="mi">12</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">500</span><span class="p">),</span>
+<span class="w">    </span><span class="nv">top</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">options</span><span class="p">.</span><span class="nf">slider</span><span class="p">(</span><span class="s2">&quot;top&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;距顶部&quot;</span><span class="p">,</span><span class="w"> </span><span class="mi">82</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">270</span><span class="p">),</span>
+<span class="w">    </span><span class="nv">opacity</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">options</span><span class="p">.</span><span class="nf">slider</span><span class="p">(</span><span class="s2">&quot;opacity&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;背景不透明度 (%)&quot;</span><span class="p">,</span><span class="w"> </span><span class="mi">90</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">100</span><span class="p">),</span>
+<span class="w">    </span><span class="nv">theme</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">options</span><span class="p">.</span><span class="nf">choice</span><span class="p">(</span><span class="s2">&quot;theme&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;文字颜色&quot;</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;薄荷|琥珀|白色&quot;</span><span class="p">),</span>
+<span class="p">}</span>
+<span class="kd">local</span><span class="w"> </span><span class="nv">colors</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mh">0x8EF2D7FF</span><span class="p">,</span><span class="w"> </span><span class="mh">0xFFD580FF</span><span class="p">,</span><span class="w"> </span><span class="mh">0xFFFFFFFF</span><span class="p">}</span>
+
+<span class="nv">weave</span><span class="p">.</span><span class="nf">on</span><span class="p">(</span><span class="s2">&quot;options.changed&quot;</span><span class="p">,</span><span class="w"> </span><span class="kr">function</span><span class="p">(</span><span class="nv">key</span><span class="p">,</span><span class="w"> </span><span class="nv">value</span><span class="p">)</span>
+<span class="w">    </span><span class="nv">settings</span><span class="p">[</span><span class="nv">key</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">value</span>
+<span class="kr">end</span><span class="p">)</span>
+
+<span class="nv">weave</span><span class="p">.</span><span class="nf">on</span><span class="p">(</span><span class="s2">&quot;hud.draw&quot;</span><span class="p">,</span><span class="w"> </span><span class="kr">function</span><span class="p">(</span><span class="nv">width</span><span class="p">,</span><span class="w"> </span><span class="nv">height</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">local</span><span class="w"> </span><span class="nv">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">weave</span><span class="p">.</span><span class="py">game</span><span class="p">.</span><span class="nf">local_id</span><span class="p">()</span>
+<span class="w">    </span><span class="kr">if</span><span class="w"> </span><span class="nv">id</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="kr">then</span><span class="w"> </span><span class="kr">return</span><span class="w"> </span><span class="kr">end</span>
+<span class="w">    </span><span class="kd">local</span><span class="w"> </span><span class="nv">player</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">weave</span><span class="p">.</span><span class="py">game</span><span class="p">.</span><span class="nf">player</span><span class="p">(</span><span class="nv">id</span><span class="p">)</span>
+<span class="w">    </span><span class="kr">if</span><span class="w"> </span><span class="nv">player</span><span class="p">[</span><span class="mi">8</span><span class="p">]</span><span class="w"> </span><span class="o">~=</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="kr">then</span><span class="w"> </span><span class="kr">return</span><span class="w"> </span><span class="kr">end</span>
+
+<span class="w">    </span><span class="kd">local</span><span class="w"> </span><span class="nv">vx</span><span class="p">,</span><span class="w"> </span><span class="nv">vy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">player</span><span class="p">[</span><span class="mi">3</span><span class="p">],</span><span class="w"> </span><span class="nv">player</span><span class="p">[</span><span class="mi">4</span><span class="p">]</span>
+<span class="w">    </span><span class="kd">local</span><span class="w"> </span><span class="nv">speed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">math.sqrt</span><span class="p">(</span><span class="nv">vx</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nv">vx</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nv">vy</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nv">vy</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">local</span><span class="w"> </span><span class="nv">label</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">string.format</span><span class="p">(</span><span class="s2">&quot;速度 %.1f u/tick&quot;</span><span class="p">,</span><span class="w"> </span><span class="nv">speed</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">local</span><span class="w"> </span><span class="nv">bounds</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">weave</span><span class="p">.</span><span class="py">draw</span><span class="p">.</span><span class="nf">measure</span><span class="p">(</span><span class="nv">settings</span><span class="p">.</span><span class="py">font</span><span class="p">,</span><span class="w"> </span><span class="nv">label</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">local</span><span class="w"> </span><span class="nv">w</span><span class="p">,</span><span class="w"> </span><span class="nv">h</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">bounds</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">16</span><span class="p">,</span><span class="w"> </span><span class="nv">bounds</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">10</span>
+<span class="w">    </span><span class="kd">local</span><span class="w"> </span><span class="nv">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">math</span><span class="p">.</span><span class="nf">clamp</span><span class="p">(</span><span class="nv">settings</span><span class="p">.</span><span class="py">left</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="nb">math.max</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="nv">width</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nv">w</span><span class="p">))</span>
+<span class="w">    </span><span class="kd">local</span><span class="w"> </span><span class="nv">y</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">math</span><span class="p">.</span><span class="nf">clamp</span><span class="p">(</span><span class="nv">settings</span><span class="p">.</span><span class="py">top</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="nb">math.max</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="nv">height</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nv">h</span><span class="p">))</span>
+<span class="w">    </span><span class="kd">local</span><span class="w"> </span><span class="nv">bg</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mh">0x12313A00</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nv">math</span><span class="p">.</span><span class="nf">round</span><span class="p">(</span><span class="nv">settings</span><span class="p">.</span><span class="py">opacity</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">255</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">100</span><span class="p">)</span>
+
+<span class="w">    </span><span class="nv">weave</span><span class="p">.</span><span class="py">draw</span><span class="p">.</span><span class="nf">rect</span><span class="p">(</span><span class="nv">x</span><span class="p">,</span><span class="w"> </span><span class="nv">y</span><span class="p">,</span><span class="w"> </span><span class="nv">w</span><span class="p">,</span><span class="w"> </span><span class="nv">h</span><span class="p">,</span><span class="w"> </span><span class="nv">bg</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">)</span>
+<span class="w">    </span><span class="nv">weave</span><span class="p">.</span><span class="py">draw</span><span class="p">.</span><span class="nf">text</span><span class="p">(</span><span class="nv">x</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="nv">y</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="nv">settings</span><span class="p">.</span><span class="py">font</span><span class="p">,</span><span class="w"> </span><span class="nv">label</span><span class="p">,</span><span class="w"> </span><span class="nv">colors</span><span class="p">[</span><span class="nv">settings</span><span class="p">.</span><span class="py">theme</span><span class="p">])</span>
+<span class="kr">end</span><span class="p">)</span>
+</code></pre></div>
+<p>输入 <code>tw_options learn.speed</code>，收起 F1。把字号从 12 调到 18，文字颜色切为琥珀。点「返回」，收起菜单，观察游戏中的变化。</p>
+<figure><a href="media/speed-options.png" target="_blank" rel="noopener"><img alt="速度表的五项设置" src="media/speed-options.png" loading="lazy"></a><figcaption>速度表的五项设置 · 点击查看原图</figcaption></figure>
+<p>这版保留了原来的计算，新增三件事。</p>
+<ol>
+<li>在加载阶段声明选项。每个声明都会返回已有的保存值，第一次使用时返回默认值。<code>settings.font</code> 是 <code>settings["font"]</code> 的简写。</li>
+<li><code>options.changed</code> 在参数保存后触发。例如调整字号时，<code>key</code> 收到 <code>"font"</code>，<code>value</code> 收到 18。<code>settings[key] = value</code> 就能同时处理五个控件。这里不需要每帧读磁盘。</li>
+<li><code>draw.measure</code> 实测文字的宽和高，横向加 16、纵向加 10 作为留白。<code>math.clamp</code> 把底板限制在屏幕里。颜色采用 <code>0xRRGGBBAA</code>，末尾两位是透明通道。<code>00</code> 完全透明，<code>FF</code> 完全不透明。</li>
+</ol>
+<h2 id="5-自己验收再交给朋友">5. 自己验收，再交给朋友</h2>
+<div class="wide" tabindex="0"><table>
+<thead>
+<tr>
+<th>做一次操作</th>
+<th>你应该看到</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>进图后按住方向键</td>
+<td>数值发生变化，背景包住文字</td>
+</tr>
+<tr>
+<td>人物死亡、重生</td>
+<td>无有效角色时隐藏，重生后恢复</td>
+</tr>
+<tr>
+<td>连接分身并来回切换</td>
+<td>速度跟随当前操控对象，不需要刷新</td>
+</tr>
+<tr>
+<td>改字号再执行 <code>tw_reload</code></td>
+<td>同一份脚本的设置仍保留</td>
+</tr>
+<tr>
+<td>点「恢复默认值」</td>
+<td>字号回到 12，颜色回到薄荷色</td>
+</tr>
+<tr>
+<td><code>tw_disable learn.speed</code></td>
+<td>速度表消失，其他插件继续运行</td>
+</tr>
+<tr>
+<td><code>tw_enable learn.speed</code></td>
+<td>速度表重新出现</td>
+</tr>
+</tbody>
+</table></div>
+<p>你可以只发 <code>my_speed.luau</code>，附一句「放到 <code>TeeWeave/mods/</code>，F1 输入 <code>tw_scan</code>，再用 <code>tw_options learn.speed</code> 调参数」。对方需要有支持 <code>weave.options</code> 的 TeeWeave 客户端。不要把自己的 <code>save</code>、授权记录和存储目录一起打包。</p>
+<p><strong>为什么改源码后参数回到默认值？</strong> 当前版本按插件 ID 和文件内容一起隔离存储。即使只改注释也会形成新的内容摘要。调效果时直接使用参数面板，既能保留设置，也省去反复刷新。</p>
+<p>下一课去 <a href="options.html">给插件做参数面板</a>，学习怎么设计滑块、选择项和即时预览。报错时带着 F1 原文去 <a href="troubleshooting.html">排错手册</a>。</p></article><nav class="pager" aria-label="相邻章节"><a href="trust.html">← 权限、依赖与冲突</a><a href="options.html">给插件做参数面板 →</a></nav></main>
+<aside><nav aria-label="本页目录"><b>本页内容</b><a href="#1-找到正确的文件夹">1. 找到正确的文件夹</a><a href="#2-让插件先打个招呼">2. 让插件先打个招呼</a><a href="#3-接入角色速度">3. 接入角色速度</a><a href="#4-给玩家一页参数">4. 给玩家一页参数</a><a href="#5-自己验收再交给朋友">5. 自己验收，再交给朋友</a></nav></aside></div>
+<footer><div><small>TeeWeave　/　Windows x64　·　DDNet 20.3　·　SDK ABI 1.0</small>
+<a href="#page-top">回到顶部 ↑</a></div></footer><dialog id="search" aria-label="搜索文档">
+<form method="dialog"><label for="query">搜索文档</label><button aria-label="关闭搜索">Esc</button></form>
+<input id="query" type="search" placeholder="输入功能、命令或接口名称…" autocomplete="off" autofocus>
+<div id="results" aria-live="polite"></div><p>↑ ↓ 选择结果　Enter 跳转　Esc 关闭</p></dialog><div id="notice" role="status" aria-live="polite"></div></body></html>
