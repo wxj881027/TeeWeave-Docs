@@ -24,11 +24,23 @@
 <li>把整个压缩包解压到单独、可写的新目录。保留原有 DDNet、QmClient 或旧预览的文件。</li>
 <li>双击 <code>TeeWeave.exe</code>。第一次打开可能先看到 DDNet 的语言或玩家设置。按需要完成。</li>
 <li>点「设置 → TeeWeave」，或按 F1 输入 <code>tw_settings</code>，回车后按 F1 收起本地控制台。不要把这些本地命令发到聊天框。</li>
-<li>便携包附带五份脚本，初始关闭。先选中「公开聊天气泡」，点右下方「启用」。状态切成「运行中」后，旁边会出现「选项」。</li>
+<li>便携包的五份参考脚本初始关闭。先选中「公开聊天气泡」，点右下方「启用」。状态切成「运行中」后，旁边会出现「选项」。</li>
 <li>点「选项」，把显示时长从 8 秒改成 2 秒，看预览。返回游戏，收到公开聊天时核对气泡。只打开插件不会向服务器发消息。</li>
 </ol>
 <figure><a href="media/manage.png" target="_blank" rel="noopener"><img alt="开发客户端管理页，图中已启用五个示例" src="media/manage.png" loading="lazy"></a><figcaption>开发客户端管理页，图中已启用五个示例 · 点击查看原图</figcaption></figure>
-<p>截图中的 <code>test.backend</code> 是开发截图用的图形测试模块。便携包只预装上面五个脚本。</p>
+<p>截图中的 <code>test.backend</code> 用于在隔离的开发客户端内验证图形输出，玩家无需安装。</p>
+<h2 id="可选的插件中心">可选的插件中心</h2>
+<p>新版体验包提供单独的 <code>mod_center.luau</code>。它只接管「设置 → TeeWeave」里的插件列表和调参区。可以保留原版管理页，其他插件照常工作。</p>
+<figure><a href="media/center.png" target="_blank" rel="noopener"><img alt="插件中心选中分身小窗，右侧显示七项可调参数" src="media/center.png" loading="lazy"></a><figcaption>插件中心选中分身小窗，右侧显示七项可调参数 · 点击查看原图</figcaption></figure>
+<ol>
+<li>在 F1 输入 <code>tw_api</code>。打开 <code>TeeWeave/api.md</code>，确认有 <code>manager.replace</code>。如果没有，需要支持插件管理页的新客户端。</li>
+<li>选中「插件中心」。没有这一行时，把 <code>mod_center.luau</code> 放进 <code>TeeWeave/mods/</code>，点「刷新目录」。同一 ID 只保留一份。</li>
+<li>点「启用」。核对 ID <code>mod.center</code> 和权限 <code>ui.manager</code>。只在信任这份脚本时点授权按钮并确认。它能读取已安装的插件清单、公开参数，也能在你点击时提出修改。仅启用不会自动授权。</li>
+<li>只有一个候选且处于自动模式时，授权后会进入新页面。若有多个候选，在原版管理页选定接管 <code>manager</code> 的插件。仍在原版页面时，点顶部「插件中心」。</li>
+<li>在顶部按名称、ID 或运行时搜索。左侧按状态筛选，滚轮翻看列表。选中「分身小窗」并启用，向右拖动「窗口大小」再松手，或者点加减按钮微调。点「停靠位置」切换角落。「恢复默认」只恢复当前插件的标准参数。</li>
+<li>自带面板的插件点「打开选项」或「自定义」。需要额外权限的脚本和原生 DLL 点「详情与权限」，由客户端核对。读不到插件时先清空搜索和状态筛选。</li>
+</ol>
+<p>随时点顶部「原版管理」，或按 F1 输入 <code>tw_settings original</code>。这只影响当前页面。长期停用可用 <code>tw_disable mod.center</code>，要收回权限则在原版管理页撤销。脚本更新后需要重新核对和授权。</p>
 <h2 id="找到插件目录">找到插件目录</h2>
 <p>管理页顶部的「打开目录」会打开程序旁边的 <code>TeeWeave/mods/</code>。手动打开时看下面的相对路径。目录名相近，先辨认哪个包含可执行文件。</p>
 <div class="snippet"><div class="code-bar"><span>文本</span><button type="button" class="copy">复制</button></div><pre tabindex="0"><code>体验包/
@@ -104,7 +116,7 @@
 <li>更新客户端优先解压到新目录。先核对 API，再按需移入自己的脚本。不要把旧包整个解压覆盖到新版目录。</li>
 </ol>
 <p>下一步可以看 <a href="examples.html">五份参考插件</a>，或直接做 <a href="first-mod.html">第一个插件</a>。</p></article><nav class="pager" aria-label="相邻章节"><a href="project.html">← TeeWeave 如何工作</a><a href="examples.html">五份参考插件怎么用 →</a></nav></main>
-<aside><nav aria-label="本页目录"><b>本页内容</b><a href="#第一次启动">第一次启动</a><a href="#找到插件目录">找到插件目录</a><a href="#安装别人发的脚本">安装别人发的脚本</a><a href="#为什么有些插件没有选项">为什么有些插件没有选项</a><a href="#更新停用和恢复">更新、停用和恢复</a></nav></aside></div>
+<aside><nav aria-label="本页目录"><b>本页内容</b><a href="#第一次启动">第一次启动</a><a href="#可选的插件中心">可选的插件中心</a><a href="#找到插件目录">找到插件目录</a><a href="#安装别人发的脚本">安装别人发的脚本</a><a href="#为什么有些插件没有选项">为什么有些插件没有选项</a><a href="#更新停用和恢复">更新、停用和恢复</a></nav></aside></div>
 <footer><div><small>TeeWeave　/　Windows x64　·　DDNet 20.3　·　SDK ABI 1.0</small>
 <a href="#page-top">回到顶部 ↑</a></div></footer><dialog id="search" aria-label="搜索文档">
 <form method="dialog"><label for="query">搜索文档</label><button aria-label="关闭搜索">Esc</button></form>

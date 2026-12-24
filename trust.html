@@ -54,6 +54,11 @@
 </thead>
 <tbody>
 <tr>
+<td><code>ui.manager</code></td>
+<td>接管插件页，查询列表和公开参数，提交调参及普通脚本开关</td>
+<td>每次在页面内按下并松开最多提交一次。页面内容由脚本绘制，点击前需信任它。页面不能代替玩家授权或信任 DLL</td>
+</tr>
+<tr>
 <td><code>game.input</code></td>
 <td>游戏按键事件、按键状态和玩家绑定动作</td>
 <td>游戏拥有输入时才提供。聊天、菜单、控制台和其他文本输入受限制</td>
@@ -148,7 +153,7 @@
 <td>调整位置或关闭其中之一</td>
 </tr>
 <tr>
-<td>多个插件替换同一个 HUD、计分板或地图</td>
+<td>多个插件替换同一个插件页、HUD、计分板或地图</td>
 <td>沿用有效的显式选择，无有效选择时回原版</td>
 <td>在管理页选择保留者，或固定原版</td>
 </tr>
@@ -174,7 +179,7 @@
 </tr>
 </tbody>
 </table></div>
-<p>可替换槽位为 <code>hud</code>、<code>scoreboard</code>、<code>map</code> 和 <code>backend</code>。如果之前指定的提供者不可用，宿主回到原版。<code>original</code> 固定原版，<code>auto</code> 清除显式偏好。通过命令行修改策略后，再刷新客户端或重启。图形后端一定要重启。</p>
+<p>可替换槽位为 <code>manager</code>、<code>hud</code>、<code>scoreboard</code>、<code>map</code> 和 <code>backend</code>。如果之前指定的提供者不可用，宿主回到原版。<code>original</code> 固定原版，<code>auto</code> 清除显式偏好。通过命令行修改策略后，再刷新客户端或重启。图形后端一定要重启。</p>
 <h2 id="限制和故障恢复">限制和故障恢复</h2>
 <p>当前 Luau 预览将源码限制为每份 1 MiB，单 VM 堆上限为 16 MiB，客户端内 Luau 堆合计上限为 256 MiB。这些数字不包含客户端原生资源和显存。初始化和普通回调分别有约 100 ms 和 20 ms 的执行检查预算。检查发生在运行时中断点，无法保证准时抢占底层调用。</p>
 <p>每个插件的私有存储最多 128 个键，总容量约 64 KiB，含编码和索引开销。标准参数占用其中一个键。存储由 ID 和内容摘要区分，换脚本后不会沿用旧作者的数据。</p>

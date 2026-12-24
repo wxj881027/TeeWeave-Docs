@@ -467,6 +467,11 @@
 </thead>
 <tbody>
 <tr>
+<td><code>manager.replace</code></td>
+<td>manager</td>
+<td>管理页内容区，需要 <code>ui.manager</code>，参数见下节</td>
+</tr>
+<tr>
 <td><code>hud.replace</code></td>
 <td>hud</td>
 <td>w、h。接管成功返回真，否则回原版</td>
@@ -498,8 +503,43 @@
 </tr>
 </tbody>
 </table></div>
-<p>后端由启动时的原生接口创建。对应的接口和限制见 <a href="rendering.html">渲染与底层扩展</a>。</p></article><nav class="pager" aria-label="相邻章节"><a href="rendering.html">← 渲染、视角与底层扩展</a><a href="troubleshooting.html">插件没有生效怎么办 →</a></nav></main>
-<aside><nav aria-label="本页目录"><b>本页内容</b><a href="#luau-运行时">Luau 运行时</a><a href="#生命周期和绘制事件">生命周期和绘制事件</a><a href="#角色和连接">角色和连接</a><a href="#参数和存储">参数和存储</a><a href="#常用绘制">常用绘制</a><a href="#地图和碰撞">地图和碰撞</a><a href="#输入聊天音频和配置">输入、聊天、音频和配置</a><a href="#独占替换事件">独占替换事件</a></nav></aside></div>
+<p>后端由启动时的原生接口创建。对应的接口和限制见 <a href="rendering.html">渲染与底层扩展</a>。</p>
+<h2 id="开发插件管理页">开发插件管理页</h2>
+<p>在开头声明 <code>-- replaces=manager</code> 和 <code>-- permissions=ui.manager</code>。先判断 <code>weave.allowed("ui.manager")</code>，未获授权就跳过订阅。只在当前选中的管理器处理 <code>manager.replace</code> 事件时，以下服务可用。函数名省略了 <code>weave.</code> 前缀。</p>
+<p>回调依次收到 <code>w, h, mx, my, click, held, release, wheel, zh, dt, rows, states, focus, feedback</code>。宽高和指针坐标使用内容区本地单位。不可交互时指针为 -1，滚轮向上为正，<code>zh</code> 表示中文，<code>dt</code> 单位为秒。<code>focus</code> 是从原版页返回时建议选中的 ID，<code>feedback</code> 是宿主保存或导出的提示。返回 <code>true</code> 才能保留页面和请求，返回假或抛错都会退回原版。</p>
+<p><code>rows</code> 是宿主搜索结果的一组行号。<code>states</code> 按所有行号列出状态，0 关闭、1 运行、2 停止、3 重启生效、4 重启停用。行号从 1 开始，只在本次回调有效。跨帧保留选中对象要用 ID。不要记录用户的搜索词，宿主只传入匹配结果。</p>
+<div class="wide" tabindex="0"><table>
+<thead>
+<tr>
+<th>调用</th>
+<th>返回与约定</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>manager.field(row, key)</code></td>
+<td>字符串。支持 <code>id</code>、<code>name</code>、<code>version</code>、<code>runtime</code>、<code>requires</code>。不提供目录路径、私有存储或授权摘要</td>
+</tr>
+<tr>
+<td><code>manager.info(row)</code></td>
+<td>数组依次为是否开启、标准参数数目、是否有自定义面板、能否直接开关、申请的权限总数。标记为 0 或 1</td>
+</tr>
+<tr>
+<td><code>manager.option(row, i)</code></td>
+<td>第 i 项的当前值、最小值、最大值、默认值、选项数。选项数为 0 时画滑块</td>
+</tr>
+<tr>
+<td><code>manager.label(row, i, j)</code></td>
+<td>j 为 0 取标题，1 到选项数取对应选项文字</td>
+</tr>
+<tr>
+<td><code>manager.request(row, action, i, value)</code></td>
+<td>布尔值表示是否进入待处理队列。<code>set</code> 需要参数编号和范围内的整数值。<code>reset</code>、<code>toggle</code>、<code>custom</code>、<code>details</code> 后面两项传 0</td>
+</tr>
+</tbody>
+</table></div>
+<p>参数编号同样从 1 开始。请求必须对应搜索结果中的有效目标，一次按下和松开最多发出一个请求。客户端等回调成功结束才实际执行，请在下一帧重新查询。<code>toggle</code> 适用于不要求额外权限且不替换组件的 Luau 插件，也允许页面停用自己。其他开关使用 <code>details</code> 转到原版页。<code>custom</code> 打开目标自己的绘制面板。</p></article><nav class="pager" aria-label="相邻章节"><a href="rendering.html">← 渲染、视角与底层扩展</a><a href="troubleshooting.html">插件没有生效怎么办 →</a></nav></main>
+<aside><nav aria-label="本页目录"><b>本页内容</b><a href="#luau-运行时">Luau 运行时</a><a href="#生命周期和绘制事件">生命周期和绘制事件</a><a href="#角色和连接">角色和连接</a><a href="#参数和存储">参数和存储</a><a href="#常用绘制">常用绘制</a><a href="#地图和碰撞">地图和碰撞</a><a href="#输入聊天音频和配置">输入、聊天、音频和配置</a><a href="#独占替换事件">独占替换事件</a><a href="#开发插件管理页">开发插件管理页</a></nav></aside></div>
 <footer><div><small>TeeWeave　/　Windows x64　·　DDNet 20.3　·　SDK ABI 1.0</small>
 <a href="#page-top">回到顶部 ↑</a></div></footer><dialog id="search" aria-label="搜索文档">
 <form method="dialog"><label for="query">搜索文档</label><button aria-label="关闭搜索">Esc</button></form>
