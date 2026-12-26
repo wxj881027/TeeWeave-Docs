@@ -23,6 +23,9 @@
 <p>把这段保存为 <code>TeeWeave/mods/motion.luau</code>。服务名以自己的 ID 加点开头。<code>number-&gt;numbers</code> 表示接收一个数字，返回一组数字。</p>
 <div class="snippet"><div class="code-bar"><span>motion.luau</span><a href="samples/motion.luau" download>下载 ↓</a><button type="button" class="copy">复制</button></div><pre tabindex="0"><code><span class="c1">-- id=learn.motion</span>
 <span class="c1">-- name=运动数据服务</span>
+<span class="c1">-- category=开发示例</span>
+<span class="c1">-- description=将角色运动数据提供给依赖它的脚本。</span>
+<span class="c1">-- usage=与运动标签一起使用。单独运行没有画面。</span>
 
 <span class="nv">weave</span><span class="p">.</span><span class="nf">provide</span><span class="p">(</span><span class="s2">&quot;learn.motion.read&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;number-&gt;numbers&quot;</span><span class="p">,</span><span class="w"> </span><span class="kr">function</span><span class="p">(</span><span class="nv">id</span><span class="p">)</span>
 <span class="w">    </span><span class="kd">local</span><span class="w"> </span><span class="nv">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">weave</span><span class="p">.</span><span class="py">game</span><span class="p">.</span><span class="nf">player</span><span class="p">(</span><span class="nv">id</span><span class="p">)</span>
@@ -37,6 +40,9 @@
 <div class="snippet"><div class="code-bar"><span>motion_badge.luau</span><a href="samples/motion_badge.luau" download>下载 ↓</a><button type="button" class="copy">复制</button></div><pre tabindex="0"><code><span class="c1">-- id=learn.badge</span>
 <span class="c1">-- requires=learn.motion</span>
 <span class="c1">-- name=运动标签</span>
+<span class="c1">-- category=开发示例</span>
+<span class="c1">-- description=读取运动数据服务并显示角色运动状态。</span>
+<span class="c1">-- usage=确保运动数据服务正在运行，进入地图移动角色。</span>
 
 <span class="nv">weave</span><span class="p">.</span><span class="nf">on</span><span class="p">(</span><span class="s2">&quot;hud.draw&quot;</span><span class="p">,</span><span class="w"> </span><span class="kr">function</span><span class="p">(</span><span class="nv">w</span><span class="p">,</span><span class="w"> </span><span class="nv">h</span><span class="p">)</span>
 <span class="w">    </span><span class="kd">local</span><span class="w"> </span><span class="nv">values</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">weave</span><span class="p">.</span><span class="py">learn</span><span class="p">.</span><span class="py">motion</span><span class="p">.</span><span class="nf">read</span><span class="p">(</span><span class="nv">weave</span><span class="p">.</span><span class="py">game</span><span class="p">.</span><span class="nf">local_id</span><span class="p">())</span>
@@ -58,6 +64,10 @@
 <p>下面两份文件演示向订阅者报告达到阈值的时刻。只在从慢到快跨过阈值时触发。没有监听者也可以运行。<code>tick</code> 是收到的游戏快照更新，<code>frame</code> 则跟着动画时间推进。</p>
 <div class="snippet"><div class="code-bar"><span>threshold.luau</span><a href="samples/threshold.luau" download>下载 ↓</a><button type="button" class="copy">复制</button></div><pre tabindex="0"><code><span class="c1">-- id=learn.threshold</span>
 <span class="c1">-- name=速度提醒服务</span>
+<span class="c1">-- category=开发示例</span>
+<span class="c1">-- description=速度越过阈值时向订阅者发出通知。</span>
+<span class="c1">-- usage=调整速度阈值，启用速度提醒后进图试跑。</span>
+<span class="c1">-- parameters=速度阈值</span>
 
 <span class="kd">local</span><span class="w"> </span><span class="nv">limit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">weave</span><span class="p">.</span><span class="py">options</span><span class="p">.</span><span class="nf">slider</span><span class="p">(</span><span class="s2">&quot;limit&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;速度阈值&quot;</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">30</span><span class="p">)</span>
 <span class="kd">local</span><span class="w"> </span><span class="nv">above</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span>
@@ -85,6 +95,9 @@
 <div class="snippet"><div class="code-bar"><span>notice.luau</span><a href="samples/notice.luau" download>下载 ↓</a><button type="button" class="copy">复制</button></div><pre tabindex="0"><code><span class="c1">-- id=learn.notice</span>
 <span class="c1">-- requires=learn.threshold</span>
 <span class="c1">-- name=速度提醒</span>
+<span class="c1">-- category=开发示例</span>
+<span class="c1">-- description=超过设定速度时短暂显示提示。</span>
+<span class="c1">-- usage=先启用速度提醒服务，进入地图加速。</span>
 
 <span class="kd">local</span><span class="w"> </span><span class="nv">remaining</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span>
 <span class="nv">weave</span><span class="p">.</span><span class="nf">on</span><span class="p">(</span><span class="s2">&quot;learn.threshold.crossed&quot;</span><span class="p">,</span><span class="w"> </span><span class="kr">function</span><span class="p">(</span><span class="nv">speed</span><span class="p">)</span>
@@ -103,7 +116,15 @@
 <span class="kr">end</span><span class="p">)</span>
 </code></pre></div>
 <p>玩家只想换提示样式时，替换 <code>learn.notice</code>。想调速度阈值时，打开 <code>tw_options learn.threshold</code>。初次观察到角色时若已超过阈值，上例也会提示一次。若要严格记录连续观测到的变化，参考掉水统计示例中针对第一次采样和角色切换的处理。</p>
-<h2 id="5-共享能力的边界">5. 共享能力的边界</h2>
+<h2 id="5-在现成的插件里试一次">5. 在现成的插件里试一次</h2>
+<p><code>qm.practice</code> 和选装的 <code>example.practice-feedback</code> 演示了如何只分享对方需要的数据。练习插件控制本地副本，另一个脚本只画存点特效。</p>
+<ol>
+<li>启用 Qm 本地练习，阅读授权说明，绑定「进入或退出练习」和「存点」。建议在本地服测试，真实服务器的时间仍然继续。</li>
+<li>启用「练习存点星芒」。它通过 <code>-- requires=qm.practice</code> 声明依赖，自己无需申请控制权限。</li>
+<li>进入练习后手动存点。默认不会出现星芒。打开练习插件的「公开练习状态和手动存点通知」，再存一次，屏幕中心会出现星芒。可以在特效插件中调整持续时间。</li>
+<li>关闭公开开关。未公开时 <code>weave.call("qm.practice.status")</code> 返回 -1，公开时分别用 0 和 1 表示未练习和练习中。<code>qm.practice.saved</code> 只发送手动保存成功时的槽号 1 到 4，不含位置或录像。退出练习可按原快捷键或用 F1 输入 <code>tw_practice_exit</code>。</li>
+</ol>
+<h2 id="6-共享能力的边界">6. 共享能力的边界</h2>
 <ul>
 <li>服务适合按需读取，事件适合通知变化。依赖要求写真实 Mod ID，文件名和显示名称都不能代替 ID。</li>
 <li>每个脚本的表、全局变量和存储独立。通过已注册服务传数据，避免让别的插件改自己的内部表。</li>
@@ -112,7 +133,7 @@
 <li>加载器会拒绝循环依赖。A 和 B 都需要共同数据时，把共享部分提取成 C，让 A、B 各自依赖 C。</li>
 <li>在 <code>tw_api</code> 导出的类型文件和说明中核对函数名、参数和权限。新增接口可以先做成第三方服务，再由 Luau 或其他运行时生成绑定。</li>
 </ul></article><nav class="pager" aria-label="相邻章节"><a href="ai.html">← 让 AI 帮你写插件</a><a href="native.html">从零编译一个 C++ 插件 →</a></nav></main>
-<aside><nav aria-label="本页目录"><b>本页内容</b><a href="#1-提供一项服务">1. 提供一项服务</a><a href="#2-在另一个文件里使用">2. 在另一个文件里使用</a><a href="#3-故意断开依赖">3. 故意断开依赖</a><a href="#4-需要主动通知时注册事件">4. 需要主动通知时注册事件</a><a href="#5-共享能力的边界">5. 共享能力的边界</a></nav></aside></div>
+<aside><nav aria-label="本页目录"><b>本页内容</b><a href="#1-提供一项服务">1. 提供一项服务</a><a href="#2-在另一个文件里使用">2. 在另一个文件里使用</a><a href="#3-故意断开依赖">3. 故意断开依赖</a><a href="#4-需要主动通知时注册事件">4. 需要主动通知时注册事件</a><a href="#5-在现成的插件里试一次">5. 在现成的插件里试一次</a><a href="#6-共享能力的边界">6. 共享能力的边界</a></nav></aside></div>
 <footer><div><small>TeeWeave　/　Windows x64　·　DDNet 20.3　·　SDK ABI 1.0</small>
 <a href="#page-top">回到顶部 ↑</a></div></footer><dialog id="search" aria-label="搜索文档">
 <form method="dialog"><label for="query">搜索文档</label><button aria-label="关闭搜索">Esc</button></form>

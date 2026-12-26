@@ -1,5 +1,9 @@
 -- id=learn.threshold
 -- name=速度提醒服务
+-- category=开发示例
+-- description=速度越过阈值时向订阅者发出通知。
+-- usage=调整速度阈值，启用速度提醒后进图试跑。
+-- parameters=速度阈值
 
 local limit = weave.options.slider("limit", "速度阈值", 5, 1, 30)
 local above = false

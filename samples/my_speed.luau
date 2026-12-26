@@ -1,5 +1,9 @@
 -- id=learn.speed
 -- name=我的速度表
+-- category=开发示例
+-- description=显示当前控制角色的移动速度，支持调整外观和位置。
+-- usage=进入地图移动角色，用下方参数把速度表放到想要的位置。
+-- parameters=字号、距左侧、距顶部、背景不透明度 (%)、文字颜色
 -- version=1.0
 
 local options = weave.options

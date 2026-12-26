@@ -1,10 +1,14 @@
 -- id=learn.toggle
 -- name=按键显示练习
--- permissions=game.input
+-- category=开发示例
+-- description=在游戏中按键切换一行文字。
+-- usage=允许绑定动作后给「显示或隐藏」设置空闲键。
+-- permissions=game.bind
+-- actions=learn.toggle|显示或隐藏
 
 local show = true
-if weave.allowed("game.input") then
-    weave.on("game.action", function(action, pressed)
+if weave.allowed("game.bind") then
+    weave.on("game.binding", function(action, pressed)
         if action == "learn.toggle" and pressed then show = not show end
     end)
 end

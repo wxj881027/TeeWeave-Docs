@@ -20,19 +20,23 @@
 <article><h1 id="给插件做参数面板">给插件做参数面板</h1>
 <p>玩家想把拖尾调短、速度表移到角落、分身小窗放大时，最好能在游戏里直接完成。TeeWeave 提供两种入口。常规参数用 <code>weave.options</code> 让宿主生成控件，想要预览图、调色板或特殊交互时再写 <code>settings.draw</code>。</p>
 <h2 id="先在客户端试一次">先在客户端试一次</h2>
-<p>按 F1 输入 <code>tw_settings</code>，收起控制台。选中「分身小窗」，点「启用」，等状态变成「运行中」再点「选项」。也可以直接输入 <code>tw_options mini.view</code>。</p>
+<p>按 F1 输入 <code>tw_settings</code>，收起控制台。搜索「分身小窗」，点「启用」，在「使用与设置」里滚动查看七个参数。也可以直接输入 <code>tw_options mini.view</code>。</p>
 <figure><a href="media/mini-options.png" target="_blank" rel="noopener"><img alt="小窗设置界面" src="media/mini-options.png" loading="lazy"></a><figcaption>小窗设置界面 · 点击查看原图</figcaption></figure>
 <ul>
 <li><strong>窗口大小</strong> 改变小窗占用的屏幕面积。<strong>画面放大</strong> 改变窗内看见的世界范围。看不清人物时先试画面放大，挡住 HUD 时先调窗口大小。</li>
 <li><strong>停靠位置</strong> 决定贴哪一个角。水平、垂直边距从这个角向里计算。小窗接近边缘时会自动限制在屏幕内。</li>
 <li><strong>圆角</strong> 控制圆角半径占高度的比例。调成 0 可显示直角。边框细线默认随窗内角色变色。</li>
 <li>拖动滑块，松开后提交。加减按钮每次调一格。左右箭头循环选择。修改会写入此插件的私有存储。</li>
-<li>「恢复默认值」将当前插件的标准参数一起恢复。只做统计、没有外观参数的插件可以不显示这个入口。</li>
+<li>「恢复默认参数」会重置当前插件的标准参数。只做统计、没有外观参数的插件可以不显示这个入口。</li>
 </ul>
 <h2 id="从一个滑块开始">从一个滑块开始</h2>
 <p>假设你只想改变一个数。把以下内容单独存成 <code>font_demo.luau</code>。执行 <code>tw_scan</code> 和 <code>tw_options learn.font</code>，调字号，返回普通菜单看变化。</p>
 <div class="snippet"><div class="code-bar"><span>font_demo.luau</span><a href="samples/font_demo.luau" download>下载 ↓</a><button type="button" class="copy">复制</button></div><pre tabindex="0"><code><span class="c1">-- id=learn.font</span>
 <span class="c1">-- name=可调字号</span>
+<span class="c1">-- category=开发示例</span>
+<span class="c1">-- description=用一行文字预览字号变化。</span>
+<span class="c1">-- usage=拖动字号滑块，收起设置页查看效果。</span>
+<span class="c1">-- parameters=字号</span>
 
 <span class="kd">local</span><span class="w"> </span><span class="nv">font</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">weave</span><span class="p">.</span><span class="py">options</span><span class="p">.</span><span class="nf">slider</span><span class="p">(</span><span class="s2">&quot;font&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;字号&quot;</span><span class="p">,</span><span class="w"> </span><span class="mi">12</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span><span class="p">,</span><span class="w"> </span><span class="mi">24</span><span class="p">)</span>
 
@@ -84,6 +88,10 @@
   <div class="studio-help">把下载的文件移到 <code>TeeWeave/mods/</code>，覆盖旧版速度表。回到游戏按 F1，执行 <code>tw_scan</code>。进图后用 <code>tw_options learn.speed</code> 继续调整。<a href="first-mod.html">看完整教程 →</a></div>
   <details><summary>查看当前脚本</summary><pre><code id="current-code">-- id=learn.speed
 -- name=我的速度表
+-- category=开发示例
+-- description=显示当前控制角色的移动速度，支持调整外观和位置。
+-- usage=进入地图移动角色，用下方参数把速度表放到想要的位置。
+-- parameters=字号、距左侧、距顶部、背景不透明度 (%)、文字颜色
 -- version=1.0
 
 local options = weave.options
@@ -123,7 +131,7 @@ end)
 </section>
 
 
-<p>配置器会改写 <a href="first-mod.html">完整代码</a> 的五个默认值。脚本内容变化后，宿主会分配新的私有存储。若只是想调整已经装好的速度表，直接在客户端点「选项」就能保留当前文件和其他设置。</p>
+<p>配置器会改写 <a href="first-mod.html">完整代码</a> 的五个默认值。文件改变后宿主会分配新的私有存储，旧版参数可选择迁移。只调整已装好的速度表时，直接在「使用与设置」操作就能保留当前文件和其他设置。</p>
 <h2 id="可接受的输入">可接受的输入</h2>
 <div class="wide" tabindex="0"><table>
 <thead>
@@ -139,7 +147,7 @@ end)
 </tr>
 <tr>
 <td>每个 Mod 的标准参数</td>
-<td>最多 32 项。超出一页时在面板底部翻页。</td>
+<td>最多 128 项。在「使用与设置」中滚动查看。</td>
 </tr>
 <tr>
 <td>参数键</td>
@@ -163,7 +171,7 @@ end)
 </tr>
 <tr>
 <td>保存</td>
-<td>标准选项共用私有存储的 <code>tw.options</code> 键。自己写存储时避开这个键。保存失败时原值保留。</td>
+<td>宿主保留 <code>tw.options</code> 和 <code>tw.bindings</code>。脚本不能直接读写这两个键。保存失败时原值保留。</td>
 </tr>
 <tr>
 <td>多人开发</td>
@@ -175,6 +183,9 @@ end)
 <p>要做像聊天气泡那样的面板，可以完全接管自己的内容区。下面的插件提供一个开关。点击按钮后，面板右边同步改变，回到菜单再看屏幕上的标记。</p>
 <div class="snippet"><div class="code-bar"><span>preview.luau</span><a href="samples/preview.luau" download>下载 ↓</a><button type="button" class="copy">复制</button></div><pre tabindex="0"><code><span class="c1">-- id=learn.preview</span>
 <span class="c1">-- name=自绘设置练习</span>
+<span class="c1">-- category=开发示例</span>
+<span class="c1">-- description=用自绘面板控制右上角标记。</span>
+<span class="c1">-- usage=打开面板切换标记，再回菜单检查是否显示。</span>
 
 <span class="kd">local</span><span class="w"> </span><span class="nv">show</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">weave</span><span class="p">.</span><span class="py">storage</span><span class="p">.</span><span class="nf">read</span><span class="p">(</span><span class="s2">&quot;visible&quot;</span><span class="p">)</span><span class="w"> </span><span class="o">~=</span><span class="w"> </span><span class="s2">&quot;no&quot;</span>
 <span class="kd">local</span><span class="w"> </span><span class="nv">failed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span>
@@ -208,7 +219,7 @@ end)
 <li><code>w, h</code> 是内容区尺寸，原点在内容区左上角。这里的高度不固定为 300。</li>
 <li><code>mx, my</code> 是相对鼠标位置，离开内容区时为 -1。<code>clicked</code> 只在按下的那帧成立。每帧用 <code>held</code> 翻转开关会造成闪烁。</li>
 <li>宿主绘制标题、来源和返回按钮，并裁剪脚本的绘制。插件无法通过这块面板确认权限。</li>
-<li>同一个插件同时声明标准参数和 <code>settings.draw</code> 时，顶部会出现「自定义」和「参数」切换按钮。标准参数的恢复按钮仅管理标准参数，自绘页的数据由作者处理。</li>
+<li>同一个插件同时声明标准参数和 <code>settings.draw</code> 时，在「使用与设置」可调整参数或点「打开面板」进入专属页。标准参数的恢复按钮仅管理标准参数，自绘页的数据由作者处理。</li>
 <li><code>storage.read</code> 没找到键时返回 <code>nil</code>。<code>storage.write</code> 接收字符串，返回布尔值。每个插件每秒最多尝试写 32 次。拖动时用内存做预览，松手再写入。</li>
 </ul>
 <p>练习完成后运行 <code>tw_disable learn.preview</code> 和 <code>tw_disable learn.font</code>，就能单独保留速度表。</p></article><nav class="pager" aria-label="相邻章节"><a href="first-mod.html">← 从零写第一个插件</a><a href="ai.html">让 AI 帮你写插件 →</a></nav></main>

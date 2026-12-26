@@ -1,5 +1,8 @@
 -- id=learn.speed
 -- name=我的速度表
+-- category=开发示例
+-- description=显示当前控制角色的移动速度。
+-- usage=进入地图移动角色，切换分身后继续观察。
 
 weave.on("hud.draw", function(width, height)
     local id = weave.game.local_id()

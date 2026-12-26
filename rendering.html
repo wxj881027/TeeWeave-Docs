@@ -67,6 +67,9 @@
 <p>下面是一份精简的小窗。先禁用 <code>mini.view</code>，再把文件放进 mods，避免两个插件画在同一位置。</p>
 <div class="snippet"><div class="code-bar"><span>second_view.luau</span><a href="samples/second_view.luau" download>下载 ↓</a><button type="button" class="copy">复制</button></div><pre tabindex="0"><code><span class="c1">-- id=learn.view</span>
 <span class="c1">-- name=双视角练习</span>
+<span class="c1">-- category=开发示例</span>
+<span class="c1">-- description=在主画面中绘制另一个角色的视角。</span>
+<span class="c1">-- usage=连接分身，等两个角色进入地图并出生。</span>
 
 <span class="nv">weave</span><span class="p">.</span><span class="nf">on</span><span class="p">(</span><span class="s2">&quot;hud.draw&quot;</span><span class="p">,</span><span class="w"> </span><span class="kr">function</span><span class="p">(</span><span class="nv">width</span><span class="p">,</span><span class="w"> </span><span class="nv">height</span><span class="p">)</span>
 <span class="w">    </span><span class="kd">local</span><span class="w"> </span><span class="nv">active</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">weave</span><span class="p">.</span><span class="py">game</span><span class="p">.</span><span class="nf">connection</span><span class="p">()</span>
@@ -91,6 +94,9 @@
 <p>只想增加一项显示时，选择 <code>hud.draw</code>。如果你确实要接管整套 HUD，在文件头添加 <code>-- replaces=hud</code>，订阅 <code>hud.replace</code>。选中的提供者完成绘制后返回 <code>true</code>。没有可靠数据时提前返回 <code>false</code>，让原版绘制。</p>
 <div class="snippet"><div class="code-bar"><span>replacement.luau</span><a href="samples/replacement.luau" download>下载 ↓</a><button type="button" class="copy">复制</button></div><pre tabindex="0"><code><span class="c1">-- id=learn.hud</span>
 <span class="c1">-- name=最小替换练习</span>
+<span class="c1">-- category=开发示例</span>
+<span class="c1">-- description=用一行玩家名称替换原版 HUD。</span>
+<span class="c1">-- usage=进入地图后查看。停用或选择原版可恢复原有 HUD。</span>
 <span class="c1">-- replaces=hud</span>
 <span class="c1">-- default=0</span>
 
