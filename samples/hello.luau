@@ -1,5 +1,8 @@
 -- id=learn.speed
 -- name=我的速度表
+-- category=开发示例
+-- description=入门第一步，在主菜单绘制一条问候语。
+-- usage=收起 F1 并离开设置页，在画面上方查看。
 
 print("速度表已经加载")
 

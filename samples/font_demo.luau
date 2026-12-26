@@ -1,5 +1,9 @@
 -- id=learn.font
 -- name=可调字号
+-- category=开发示例
+-- description=用一行文字预览字号变化。
+-- usage=拖动字号滑块，收起设置页查看效果。
+-- parameters=字号
 
 local font = weave.options.slider("font", "字号", 12, 6, 24)
 

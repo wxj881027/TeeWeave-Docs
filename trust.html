@@ -59,9 +59,29 @@
 <td>每次在页面内按下并松开最多提交一次。页面内容由脚本绘制，点击前需信任它。页面不能代替玩家授权或信任 DLL</td>
 </tr>
 <tr>
+<td><code>game.bind</code></td>
+<td>仅接收分配给自己的动作和松开通知</td>
+<td>编写快捷键时优先使用。按键由玩家设置</td>
+</tr>
+<tr>
 <td><code>game.input</code></td>
-<td>游戏按键事件、按键状态和玩家绑定动作</td>
-<td>游戏拥有输入时才提供。聊天、菜单、控制台和其他文本输入受限制</td>
+<td>游戏按键事件、按键状态和旧式动作</td>
+<td>可观察更多输入。聊天、菜单、控制台和其他文本输入受限制</td>
+</tr>
+<tr>
+<td><code>network.follow</code></td>
+<td>搜索公开名单并换服</td>
+<td>选定目标后无需再按键，计时中也会断开，可能丢失当前进度和分身</td>
+</tr>
+<tr>
+<td><code>game.practice</code></td>
+<td>进入本地练习副本</td>
+<td>真实对局和服务器计时仍继续</td>
+</tr>
+<tr>
+<td><code>files.chat</code></td>
+<td>将聊天存到宿主指定的本地位置</td>
+<td>队聊、私聊还需要对应读取权限</td>
 </tr>
 <tr>
 <td><code>game.weapon</code></td>
@@ -103,21 +123,25 @@
 <p>角色速度、当前游戏操作的汇总数值、公开消息和已收到的快照属于基础能力。勿把「未申请权限」理解为「无法看见任何游戏信息」。第三方服务还可以声明自己的权限名。调用翻译服务和向脚本开放任意网络是两件事。当前官方接口未提供通用联网函数。</p>
 <h2 id="授权和撤销">授权和撤销</h2>
 <ol>
-<li>在管理页选中脚本，查看底部的请求和依赖。多个请求使用左右箭头切换。</li>
-<li>点「查看并授权」。在宿主弹窗里核对脚本 ID、权限用途和风险。不确定时可以取消。</li>
-<li>授权后，相关实例在安全的帧边界重新建立。文件内容变化后旧授权失效。</li>
-<li>要撤销时，在同一位置选择对应权限并撤销。已经发出的消息和已经发生的操作无法撤回。</li>
-<li>原生 DLL 只能从命令行信任。用 <code>twctl.exe info 插件ID</code> 查看来源和摘要。若独立核对后决定信任，再用 <code>twctl.exe trust 插件ID</code>。不要把授权记录、账号和个人配置发给陌生人。</li>
+<li>搜索插件，读「使用与设置」中的说明，点「启用」。缺少必要授权或有待确认的可选项时，宿主会弹窗。</li>
+<li>核对 ID 与每项用途。必需项跟随启用一起确认，可选项可以留空。不确定时取消，插件不会从这次操作取得权限。</li>
+<li>授权变更在安全的帧边界生效。若弹窗打开时文件被修改，原确认无效。更新后重新审查。</li>
+<li>在「权限与数据」撤销。撤销必需权限会停止该插件和依赖它的功能，已发出的消息或已发生的操作无法撤回。</li>
+<li>原生 DLL 另有明确的进程权限提示和完整摘要，需勾选信任才可确认。也可以用 <code>twctl.exe info 插件ID</code> 查看摘要，再用 <code>twctl.exe trust 插件ID</code>。不要把授权记录、账号或个人配置发给陌生人。</li>
 </ol>
 <h2 id="写出能在未授权时运行的插件">写出能在未授权时运行的插件</h2>
-<p>在文件头声明 <code>-- permissions=game.input</code>。加载时先判断 <code>weave.allowed("game.input")</code>，只有获准才注册相关事件。下面只响应玩家主动绑定的具名动作，未授权时仍能加载。</p>
+<p>在头部声明 <code>-- permissions=game.bind</code> 和 <code>-- actions=learn.toggle|显示或隐藏</code>。下面省略 <code>required</code>，未授权时仍会绘制标记，授权后才能响应动作。想让插件在缺少绑定权限时保持停用，可以再声明 <code>-- required=game.bind</code>。</p>
 <div class="snippet"><div class="code-bar"><span>toggle.luau</span><a href="samples/toggle.luau" download>下载 ↓</a><button type="button" class="copy">复制</button></div><pre tabindex="0"><code><span class="c1">-- id=learn.toggle</span>
 <span class="c1">-- name=按键显示练习</span>
-<span class="c1">-- permissions=game.input</span>
+<span class="c1">-- category=开发示例</span>
+<span class="c1">-- description=在游戏中按键切换一行文字。</span>
+<span class="c1">-- usage=允许绑定动作后给「显示或隐藏」设置空闲键。</span>
+<span class="c1">-- permissions=game.bind</span>
+<span class="c1">-- actions=learn.toggle|显示或隐藏</span>
 
 <span class="kd">local</span><span class="w"> </span><span class="nv">show</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
-<span class="kr">if</span><span class="w"> </span><span class="nv">weave</span><span class="p">.</span><span class="nf">allowed</span><span class="p">(</span><span class="s2">&quot;game.input&quot;</span><span class="p">)</span><span class="w"> </span><span class="kr">then</span>
-<span class="w">    </span><span class="nv">weave</span><span class="p">.</span><span class="nf">on</span><span class="p">(</span><span class="s2">&quot;game.action&quot;</span><span class="p">,</span><span class="w"> </span><span class="kr">function</span><span class="p">(</span><span class="nv">action</span><span class="p">,</span><span class="w"> </span><span class="nv">pressed</span><span class="p">)</span>
+<span class="kr">if</span><span class="w"> </span><span class="nv">weave</span><span class="p">.</span><span class="nf">allowed</span><span class="p">(</span><span class="s2">&quot;game.bind&quot;</span><span class="p">)</span><span class="w"> </span><span class="kr">then</span>
+<span class="w">    </span><span class="nv">weave</span><span class="p">.</span><span class="nf">on</span><span class="p">(</span><span class="s2">&quot;game.binding&quot;</span><span class="p">,</span><span class="w"> </span><span class="kr">function</span><span class="p">(</span><span class="nv">action</span><span class="p">,</span><span class="w"> </span><span class="nv">pressed</span><span class="p">)</span>
 <span class="w">        </span><span class="kr">if</span><span class="w"> </span><span class="nv">action</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">&quot;learn.toggle&quot;</span><span class="w"> </span><span class="ow">and</span><span class="w"> </span><span class="nv">pressed</span><span class="w"> </span><span class="kr">then</span><span class="w"> </span><span class="nv">show</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">not</span><span class="w"> </span><span class="nv">show</span><span class="w"> </span><span class="kr">end</span>
 <span class="w">    </span><span class="kr">end</span><span class="p">)</span>
 <span class="kr">end</span>
@@ -126,7 +150,7 @@
 <span class="w">    </span><span class="kr">if</span><span class="w"> </span><span class="nv">show</span><span class="w"> </span><span class="kr">then</span><span class="w"> </span><span class="nv">weave</span><span class="p">.</span><span class="py">draw</span><span class="p">.</span><span class="nf">text</span><span class="p">(</span><span class="mi">12</span><span class="p">,</span><span class="w"> </span><span class="mi">180</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;自定义标记&quot;</span><span class="p">,</span><span class="w"> </span><span class="mh">0xFFFFFFFF</span><span class="p">)</span><span class="w"> </span><span class="kr">end</span>
 <span class="kr">end</span><span class="p">)</span>
 </code></pre></div>
-<p>先在 F1 输入 <code>bind f8</code> 查看原有绑定。只在该键未占用或已经记下原命令时执行 <code>bind f8 "+tw_action learn.toggle"</code>。进入游戏后，获得授权的示例会在每次按下 F8 时切换显示。测试完恢复原命令。若此前为空，执行 <code>unbind f8</code>。这条键位由玩家自己设置，禁用插件不会删除玩家的绑定。</p>
+<p>在「权限与数据」允许 <code>game.bind</code>。到「使用与设置 → 按键绑定」给「显示或隐藏」绑定空闲键。进入游戏，每次按下都会切换显示。菜单、聊天或失去游戏焦点时，需要追踪长按的插件还应使用 <code>game.binding_lost</code> 清除按住状态。</p>
 <h2 id="依赖与替换如何处理">依赖与替换如何处理</h2>
 <div class="wide" tabindex="0"><table>
 <thead>
@@ -168,9 +192,9 @@
 <td>检查插件说明，关闭冲突项后重试</td>
 </tr>
 <tr>
-<td>多个插件依赖同一个快捷键</td>
-<td>由玩家设置的 DDNet 绑定决定实际发送的动作。多个监听者可以响应同名动作</td>
-<td>给动作名加上自己的 ID 前缀，避免同名</td>
+<td>多个插件希望使用同一键位</td>
+<td>绑定时提示冲突。临时接管只在当前授权和原绑定有效时生效</td>
+<td>换键，或核对冲突后明确选择。旧式手工命令由玩家管理</td>
 </tr>
 <tr>
 <td>图形后端选择变化</td>
@@ -182,7 +206,7 @@
 <p>可替换槽位为 <code>manager</code>、<code>hud</code>、<code>scoreboard</code>、<code>map</code> 和 <code>backend</code>。如果之前指定的提供者不可用，宿主回到原版。<code>original</code> 固定原版，<code>auto</code> 清除显式偏好。通过命令行修改策略后，再刷新客户端或重启。图形后端一定要重启。</p>
 <h2 id="限制和故障恢复">限制和故障恢复</h2>
 <p>当前 Luau 预览将源码限制为每份 1 MiB，单 VM 堆上限为 16 MiB，客户端内 Luau 堆合计上限为 256 MiB。这些数字不包含客户端原生资源和显存。初始化和普通回调分别有约 100 ms 和 20 ms 的执行检查预算。检查发生在运行时中断点，无法保证准时抢占底层调用。</p>
-<p>每个插件的私有存储最多 128 个键，总容量约 64 KiB，含编码和索引开销。标准参数占用其中一个键。存储由 ID 和内容摘要区分，换脚本后不会沿用旧作者的数据。</p>
+<p>每个插件的私有存储最多 128 个键，总容量约 64 KiB，含编码和索引开销。标准参数占用其中一个键。存储由 ID 和内容摘要区分。旧数据不会自动继承，只从信任的版本导入。</p>
 <p>脚本错误可导致该实例及依赖它的插件停止。修正代码后刷新，或执行 <code>tw_reload</code>。如果某个 DLL 让客户端启动就退出，先在客户端关闭时把这个包移出 mods，使用干净副本验证，再检查构建与信任。</p></article><nav class="pager" aria-label="相邻章节"><a href="examples.html">← 五份参考插件怎么用</a><a href="first-mod.html">从零写第一个插件 →</a></nav></main>
 <aside><nav aria-label="本页目录"><b>本页内容</b><a href="#两种信任决定">两种信任决定</a><a href="#脚本能申请什么">脚本能申请什么</a><a href="#授权和撤销">授权和撤销</a><a href="#写出能在未授权时运行的插件">写出能在未授权时运行的插件</a><a href="#依赖与替换如何处理">依赖与替换如何处理</a><a href="#限制和故障恢复">限制和故障恢复</a></nav></aside></div>
 <footer><div><small>TeeWeave　/　Windows x64　·　DDNet 20.3　·　SDK ABI 1.0</small>

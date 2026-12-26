@@ -19,7 +19,7 @@
 <div class="layout"><nav id="contents" aria-label="文档目录"><div><h2>了解 TeeWeave</h2><a href="project.html">TeeWeave 如何工作</a><a href="install.html">安装、启用与调整效果</a><a href="examples.html">五份参考插件怎么用</a><a href="trust.html">权限、依赖与冲突</a></div><div><h2>编写 Luau 插件</h2><a href="first-mod.html" aria-current="page">从零写第一个插件</a><a href="options.html">给插件做参数面板</a><a href="ai.html">让 AI 帮你写插件</a><a href="sharing.html">让两个插件一起工作</a></div><div><h2>原生开发</h2><a href="native.html">从零编译一个 C++ 插件</a><a href="rendering.html">渲染、视角与底层扩展</a></div><div><h2>查阅和排错</h2><a href="reference.html">Luau 接口速查</a><a href="troubleshooting.html">插件没有生效怎么办</a></div></nav><main id="main"><div class="trail"><a href="index.html">文档</a> / 编写 Luau 插件</div>
 <article><h1 id="从零写第一个插件">从零写第一个插件</h1>
 <p>这一课只需要 Windows 记事本和一份能启动的 TeeWeave 开发客户端。我们用一个文件做出能跟随主身和分身切换的速度 HUD。先看见第一行文字，再接游戏数据，最后让玩家自己调位置、颜色和字号。</p>
-<p><strong>先看结果。</strong> 走动时数值跟着变，人物停稳后接近零。打开插件的「选项」，改完参数关掉菜单就能看见变化。退出重开，参数仍在。</p>
+<p><strong>先看结果。</strong> 走动时数值跟着变，人物停稳后接近零。打开插件的「使用与设置」，改完参数关掉菜单就能看见变化。退出重开，参数仍在。</p>
 <figure><a href="media/speed.png" target="_blank" rel="noopener"><img alt="教程成品在游戏中显示角色速度" src="media/speed.png" loading="lazy"></a><figcaption>教程成品在游戏中显示角色速度 · 点击查看原图</figcaption></figure>
 <p>如果想先试成品，打开<a href="options.html#调出自己的速度表">参数面板与速度表配置器</a>，调好外观后下载 <code>my_speed.luau</code>。按第 1 步找到目录，把文件放进去，回游戏执行 <code>tw_scan</code>。跟着下面从头写时，请先把成品移出插件目录。</p>
 <h2 id="1-找到正确的文件夹">1. 找到正确的文件夹</h2>
@@ -46,6 +46,9 @@
 <p>把下面整段作为 <code>my_speed.luau</code> 的第一版。这里不需要服务器、开发工具或单独的清单。</p>
 <div class="snippet"><div class="code-bar"><span>hello.luau</span><a href="samples/hello.luau" download>下载 ↓</a><button type="button" class="copy">复制</button></div><pre tabindex="0"><code><span class="c1">-- id=learn.speed</span>
 <span class="c1">-- name=我的速度表</span>
+<span class="c1">-- category=开发示例</span>
+<span class="c1">-- description=入门第一步，在主菜单绘制一条问候语。</span>
+<span class="c1">-- usage=收起 F1 并离开设置页，在画面上方查看。</span>
 
 <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;速度表已经加载&quot;</span><span class="p">)</span>
 
@@ -114,6 +117,9 @@ tw_list
 <p>用下面这段覆盖整个文件。执行 <code>tw_scan</code>，进入一张可游玩的地图。菜单上的招呼消失属于预期行为，这次订阅的是游戏 HUD。</p>
 <div class="snippet"><div class="code-bar"><span>velocity.luau</span><a href="samples/velocity.luau" download>下载 ↓</a><button type="button" class="copy">复制</button></div><pre tabindex="0"><code><span class="c1">-- id=learn.speed</span>
 <span class="c1">-- name=我的速度表</span>
+<span class="c1">-- category=开发示例</span>
+<span class="c1">-- description=显示当前控制角色的移动速度。</span>
+<span class="c1">-- usage=进入地图移动角色，切换分身后继续观察。</span>
 
 <span class="nv">weave</span><span class="p">.</span><span class="nf">on</span><span class="p">(</span><span class="s2">&quot;hud.draw&quot;</span><span class="p">,</span><span class="w"> </span><span class="kr">function</span><span class="p">(</span><span class="nv">width</span><span class="p">,</span><span class="w"> </span><span class="nv">height</span><span class="p">)</span>
 <span class="w">    </span><span class="kd">local</span><span class="w"> </span><span class="nv">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">weave</span><span class="p">.</span><span class="py">game</span><span class="p">.</span><span class="nf">local_id</span><span class="p">()</span>
@@ -144,6 +150,10 @@ tw_list
 <p>最后一次覆盖文件。下面是完整成品，改完按 Ctrl+S，回到客户端执行 <code>tw_scan</code>。如果直接从这一步开始，也可以把文件放进空的 mods 文件夹。</p>
 <div class="snippet"><div class="code-bar"><span>my_speed.luau</span><a href="samples/my_speed.luau" download>下载 ↓</a><button type="button" class="copy">复制</button></div><pre tabindex="0"><code><span class="c1">-- id=learn.speed</span>
 <span class="c1">-- name=我的速度表</span>
+<span class="c1">-- category=开发示例</span>
+<span class="c1">-- description=显示当前控制角色的移动速度，支持调整外观和位置。</span>
+<span class="c1">-- usage=进入地图移动角色，用下方参数把速度表放到想要的位置。</span>
+<span class="c1">-- parameters=字号、距左侧、距顶部、背景不透明度 (%)、文字颜色</span>
 <span class="c1">-- version=1.0</span>
 
 <span class="kd">local</span><span class="w"> </span><span class="nv">options</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nv">weave</span><span class="p">.</span><span class="py">options</span>
@@ -179,7 +189,7 @@ tw_list
 <span class="w">    </span><span class="nv">weave</span><span class="p">.</span><span class="py">draw</span><span class="p">.</span><span class="nf">text</span><span class="p">(</span><span class="nv">x</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="nv">y</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="nv">settings</span><span class="p">.</span><span class="py">font</span><span class="p">,</span><span class="w"> </span><span class="nv">label</span><span class="p">,</span><span class="w"> </span><span class="nv">colors</span><span class="p">[</span><span class="nv">settings</span><span class="p">.</span><span class="py">theme</span><span class="p">])</span>
 <span class="kr">end</span><span class="p">)</span>
 </code></pre></div>
-<p>输入 <code>tw_options learn.speed</code>，收起 F1。把字号从 12 调到 18，文字颜色切为琥珀。点「返回」，收起菜单，观察游戏中的变化。</p>
+<p>输入 <code>tw_options learn.speed</code>，收起 F1。把字号从 12 调到 18，文字颜色切为琥珀。收起菜单，观察游戏中的变化。</p>
 <figure><a href="media/speed-options.png" target="_blank" rel="noopener"><img alt="速度表的五项设置" src="media/speed-options.png" loading="lazy"></a><figcaption>速度表的五项设置 · 点击查看原图</figcaption></figure>
 <p>这版保留了原来的计算，新增三件事。</p>
 <ol>

@@ -18,7 +18,7 @@
 <svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button></div></header>
 <div class="layout"><nav id="contents" aria-label="文档目录"><div><h2>了解 TeeWeave</h2><a href="project.html">TeeWeave 如何工作</a><a href="install.html">安装、启用与调整效果</a><a href="examples.html" aria-current="page">五份参考插件怎么用</a><a href="trust.html">权限、依赖与冲突</a></div><div><h2>编写 Luau 插件</h2><a href="first-mod.html">从零写第一个插件</a><a href="options.html">给插件做参数面板</a><a href="ai.html">让 AI 帮你写插件</a><a href="sharing.html">让两个插件一起工作</a></div><div><h2>原生开发</h2><a href="native.html">从零编译一个 C++ 插件</a><a href="rendering.html">渲染、视角与底层扩展</a></div><div><h2>查阅和排错</h2><a href="reference.html">Luau 接口速查</a><a href="troubleshooting.html">插件没有生效怎么办</a></div></nav><main id="main"><div class="trail"><a href="index.html">文档</a> / 了解 TeeWeave</div>
 <article><h1 id="五份参考插件怎么用">五份参考插件怎么用</h1>
-<p>便携包附带五份默认关闭的脚本，组合成四个可见效果。先在 <code>tw_settings</code> 启用目标，修改参数用「选项」。脚本源码副本在 <code>SDK/examples/</code>，客户端实际读取的是 <code>TeeWeave/mods/</code>。</p>
+<p>便携包附带五份默认关闭的脚本，组合成四个可见效果。先在 <code>tw_settings</code> 启用目标，在「使用与设置」修改参数或打开自绘面板。脚本源码副本在 <code>SDK/examples/</code>，客户端实际读取的是 <code>TeeWeave/mods/</code>。</p>
 <h2 id="分身小窗">分身小窗</h2>
 <figure><a href="media/scene.png" target="_blank" rel="noopener"><img alt="控制分身后，小窗仍对准另一处的主身" src="media/scene.png" loading="lazy"></a><figcaption>控制分身后，小窗仍对准另一处的主身 · 点击查看原图</figcaption></figure>
 <p>执行 <code>tw_enable mini.view</code>。进入地图并连接分身。右上角出现无标题的圆角画中画。角色分开后，主画面和小窗可以分别显示两处地图。切换控制对象时，小窗跟随未操控的一方。没连分身、角色尚未出现或目标快照暂缺时不显示空框。</p>
@@ -75,6 +75,9 @@ tw_options freeze.hud
 <p>下面的替代 HUD 与原来的统计服务可以独立更新。放进 mods，确保 <code>freeze.stats</code> 已启用，再关闭 <code>freeze.hud</code> 对比。</p>
 <div class="snippet"><div class="code-bar"><span>my_freeze.luau</span><a href="samples/my_freeze.luau" download>下载 ↓</a><button type="button" class="copy">复制</button></div><pre tabindex="0"><code><span class="c1">-- id=learn.freeze</span>
 <span class="c1">-- name=我的掉水计数</span>
+<span class="c1">-- category=开发示例</span>
+<span class="c1">-- description=显示当前角色的进入冻结次数。</span>
+<span class="c1">-- usage=先启用掉水计数服务，再进入地图观察。</span>
 <span class="c1">-- requires=freeze.stats</span>
 
 <span class="nv">weave</span><span class="p">.</span><span class="nf">on</span><span class="p">(</span><span class="s2">&quot;hud.draw&quot;</span><span class="p">,</span><span class="w"> </span><span class="kr">function</span><span class="p">(</span><span class="nv">w</span><span class="p">,</span><span class="w"> </span><span class="nv">h</span><span class="p">)</span>

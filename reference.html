@@ -58,6 +58,18 @@
 <td>声明事件。事件签名只写参数类型，如 <code>string,number</code></td>
 </tr>
 <tr>
+<td><code>weave.localPlayer()</code></td>
+<td>当前控制的角色，未出生或不可用时为 <code>nil</code>。可读 <code>position.x</code>、<code>velocity.y</code>、<code>weapon</code>、<code>frozen</code> 等字段</td>
+</tr>
+<tr>
+<td><code>weave.player(id)</code></td>
+<td>指定角色的具名数据表，不可见时返回 <code>nil</code></td>
+</tr>
+<tr>
+<td><code>weave.players()</code></td>
+<td>当前可用角色的数组。用元素的 <code>id</code> 确认身份，勿将下标当成玩家编号</td>
+</tr>
+<tr>
 <td><code>weave.emit(name, ...)</code></td>
 <td>发出本插件声明的事件</td>
 </tr>
@@ -253,7 +265,7 @@
 </tr>
 </tbody>
 </table></div>
-<p>每个 Mod 最多 32 个标准参数。自定义私有键请避开 <code>tw.options</code>。详见 <a href="options.html">参数面板</a>。</p>
+<p>每个 Mod 最多 128 个标准参数。<code>tw.options</code> 和 <code>tw.bindings</code> 保留给宿主。详见 <a href="options.html">参数面板</a>。</p>
 <h2 id="常用绘制">常用绘制</h2>
 <div class="wide" tabindex="0"><table>
 <thead>
@@ -394,9 +406,24 @@
 <td><code>game.input</code></td>
 </tr>
 <tr>
+<td><code>game.binding</code> 事件</td>
+<td>分配给本插件的动作名、按下状态。用 <code>-- actions=插件ID.动作|标签</code> 声明</td>
+<td><code>game.bind</code></td>
+</tr>
+<tr>
+<td><code>game.binding_lost</code> 事件</td>
+<td>不带参数。游戏失焦或停止接收输入时清除长按、连按状态</td>
+<td><code>game.bind</code></td>
+</tr>
+<tr>
 <td><code>game.action</code> 事件</td>
-<td>玩家绑定的动作名和按下状态</td>
+<td>兼容未声明动作的老脚本，已声明的动作只发给本插件</td>
 <td><code>game.input</code></td>
+</tr>
+<tr>
+<td><code>options.text</code> 事件</td>
+<td>本插件收到明确提交的文本键和值，最多分别为 48 和 512 字节。重置时为 <code>-</code></td>
+<td></td>
 </tr>
 <tr>
 <td><code>game.key_down(name)</code></td>
@@ -507,7 +534,7 @@
 <h2 id="开发插件管理页">开发插件管理页</h2>
 <p>在开头声明 <code>-- replaces=manager</code> 和 <code>-- permissions=ui.manager</code>。先判断 <code>weave.allowed("ui.manager")</code>，未获授权就跳过订阅。只在当前选中的管理器处理 <code>manager.replace</code> 事件时，以下服务可用。函数名省略了 <code>weave.</code> 前缀。</p>
 <p>回调依次收到 <code>w, h, mx, my, click, held, release, wheel, zh, dt, rows, states, focus, feedback</code>。宽高和指针坐标使用内容区本地单位。不可交互时指针为 -1，滚轮向上为正，<code>zh</code> 表示中文，<code>dt</code> 单位为秒。<code>focus</code> 是从原版页返回时建议选中的 ID，<code>feedback</code> 是宿主保存或导出的提示。返回 <code>true</code> 才能保留页面和请求，返回假或抛错都会退回原版。</p>
-<p><code>rows</code> 是宿主搜索结果的一组行号。<code>states</code> 按所有行号列出状态，0 关闭、1 运行、2 停止、3 重启生效、4 重启停用。行号从 1 开始，只在本次回调有效。跨帧保留选中对象要用 ID。不要记录用户的搜索词，宿主只传入匹配结果。</p>
+<p><code>rows</code> 是宿主搜索结果的一组行号。<code>states</code> 按所有行号列出状态，0 关闭、1 运行、2 需处理（停止、缺依赖、待绑定等）、3 重启生效、4 重启停用。行号从 1 开始，只在本次回调有效。跨帧保留选中对象要用 ID。宿主只传入匹配结果，不传搜索词。</p>
 <div class="wide" tabindex="0"><table>
 <thead>
 <tr>
@@ -518,7 +545,7 @@
 <tbody>
 <tr>
 <td><code>manager.field(row, key)</code></td>
-<td>字符串。支持 <code>id</code>、<code>name</code>、<code>version</code>、<code>runtime</code>、<code>requires</code>。不提供目录路径、私有存储或授权摘要</td>
+<td>字符串。支持 <code>id</code>、<code>name</code>、<code>version</code>、<code>runtime</code>、<code>requires</code>、<code>description</code>、<code>usage</code>、<code>parameters</code>、<code>category</code>、<code>author</code>、<code>tags</code>。不提供目录路径、私有存储或授权摘要</td>
 </tr>
 <tr>
 <td><code>manager.info(row)</code></td>
@@ -534,11 +561,11 @@
 </tr>
 <tr>
 <td><code>manager.request(row, action, i, value)</code></td>
-<td>布尔值表示是否进入待处理队列。<code>set</code> 需要参数编号和范围内的整数值。<code>reset</code>、<code>toggle</code>、<code>custom</code>、<code>details</code> 后面两项传 0</td>
+<td>布尔值表示是否进入待处理队列。<code>set</code> 需要参数编号和范围内的整数值。<code>reset</code>、<code>toggle</code>、<code>custom</code>、<code>details</code>、<code>review</code> 后面两项传 0</td>
 </tr>
 </tbody>
 </table></div>
-<p>参数编号同样从 1 开始。请求必须对应搜索结果中的有效目标，一次按下和松开最多发出一个请求。客户端等回调成功结束才实际执行，请在下一帧重新查询。<code>toggle</code> 适用于不要求额外权限且不替换组件的 Luau 插件，也允许页面停用自己。其他开关使用 <code>details</code> 转到原版页。<code>custom</code> 打开目标自己的绘制面板。</p></article><nav class="pager" aria-label="相邻章节"><a href="rendering.html">← 渲染、视角与底层扩展</a><a href="troubleshooting.html">插件没有生效怎么办 →</a></nav></main>
+<p>参数编号从 1 开始。请求必须对应搜索结果中的有效目标，一次按下和松开最多发出一个请求。客户端等回调成功结束才实际执行，请在下一帧重新查询。<code>toggle</code> 适用于不要求额外权限且不替换组件的 Luau 插件，也允许页面停用自己。<code>review</code> 请求客户端显示审核窗口，无法替玩家授予权限。<code>details</code> 打开内置设置，<code>custom</code> 打开目标自己的绘制面板。</p></article><nav class="pager" aria-label="相邻章节"><a href="rendering.html">← 渲染、视角与底层扩展</a><a href="troubleshooting.html">插件没有生效怎么办 →</a></nav></main>
 <aside><nav aria-label="本页目录"><b>本页内容</b><a href="#luau-运行时">Luau 运行时</a><a href="#生命周期和绘制事件">生命周期和绘制事件</a><a href="#角色和连接">角色和连接</a><a href="#参数和存储">参数和存储</a><a href="#常用绘制">常用绘制</a><a href="#地图和碰撞">地图和碰撞</a><a href="#输入聊天音频和配置">输入、聊天、音频和配置</a><a href="#独占替换事件">独占替换事件</a><a href="#开发插件管理页">开发插件管理页</a></nav></aside></div>
 <footer><div><small>TeeWeave　/　Windows x64　·　DDNet 20.3　·　SDK ABI 1.0</small>
 <a href="#page-top">回到顶部 ↑</a></div></footer><dialog id="search" aria-label="搜索文档">

@@ -1,5 +1,8 @@
 -- id=learn.preview
 -- name=自绘设置练习
+-- category=开发示例
+-- description=用自绘面板控制右上角标记。
+-- usage=打开面板切换标记，再回菜单检查是否显示。
 
 local show = weave.storage.read("visible") ~= "no"
 local failed = false

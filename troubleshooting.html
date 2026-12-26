@@ -45,6 +45,26 @@
 <td>输入 <code>tw_enable 实际ID</code>，不要填显示名称或路径</td>
 </tr>
 <tr>
+<td>旧名称搜不到</td>
+<td>来源、类别或状态筛选</td>
+<td>切到「全部」，清除分类和来源限制，再搜旧 ID。<code>qm.hitbox</code> 现在对应 <code>qm.geometry</code></td>
+</tr>
+<tr>
+<td>显示「待绑定」</td>
+<td>已允许接收动作，但没有可用键位</td>
+<td>在「使用与设置 → 按键绑定」点击一个动作并按空闲键。关闭聊天、菜单和 F1 后再试</td>
+</tr>
+<tr>
+<td>「双击复读」没反应</td>
+<td>必需授权、按键和可复读的消息</td>
+<td>先等其他玩家发公开消息，再按下、松开、再按下。默认 1 秒内完成，长按只算一次</td>
+</tr>
+<tr>
+<td>确认权限后仍未启用</td>
+<td>审核期间文件是否被改写</td>
+<td>刷新后核对最新的 ID、说明和权限。不要给旧弹窗里的文件继续授权</td>
+</tr>
+<tr>
 <td>两个副本都不能用</td>
 <td>重复 ID</td>
 <td>移走旧版或备份，再扫描。只改文件名不一定改变头部 ID</td>
@@ -124,8 +144,16 @@
 <td>后端与构建是否匹配</td>
 <td>退出客户端。在同目录 CMD 执行 <code>twctl.exe select backend original</code>，必要时把该包移出 mods</td>
 </tr>
+<tr>
+<td>更换文件后参数丢失</td>
+<td>新版按摘要隔离旧设置</td>
+<td>启用新版，到「权限与数据 → 查找旧版数据」确认来源，只导入信任的内容。授权需重新确认</td>
+</tr>
 </tbody>
 </table></div>
+<h2 id="定位卡顿和绘制跳过">定位卡顿和绘制跳过</h2>
+<p>打开「设置 → TeeWeave → 工具」，点「开始采样」，回到游戏重现问题，再打开工具查看每帧平均耗时、峰值、跳过次数和 Luau 堆。同步调用别人的服务时，时间计到调用方。这里测的是主线程插件回调，不能用来推算显卡耗时或按键延迟。点「停止并清空」结束。</p>
+<p>附加绘制预算默认关闭。开启后，达到预算时会跳过本帧剩余的附加世界和 HUD 绘制。已经开始的回调仍会继续，输入和组件替换也会继续。如果某个特效间歇不出现，先关闭预算对照，再减少粒子或采样点。预算只在本次启动内有效。</p>
 <h2 id="读懂第一条错误">读懂第一条错误</h2>
 <p>例如下面这一行是教学示意。实际措辞和前缀以客户端输出为准。</p>
 <div class="snippet"><div class="code-bar"><span>文本</span><button type="button" class="copy">复制</button></div><pre tabindex="0"><code>[learn.speed] hud.draw ... my_speed.luau:18: attempt to perform arithmetic on nil
@@ -144,6 +172,10 @@
 <tr>
 <td><code>tw_settings</code></td>
 <td>打开管理页</td>
+</tr>
+<tr>
+<td><code>tw_settings original</code></td>
+<td>临时绕过插件中心，回到内置管理</td>
 </tr>
 <tr>
 <td><code>tw_options mini.view</code></td>
@@ -185,7 +217,7 @@ twctl.exe select map auto
 </code></pre></div>
 <h2 id="报告问题时带什么">报告问题时带什么</h2>
 <p>提供系统和图形后端、<code>tw_list</code> 中的产品与构建信息、最小插件组合、复现顺序、预期和实际现象、带行号的第一条日志。截图先检查玩家姓名、聊天和个人信息。不要提交私人存档、授权文件或账号凭据。</p></article><nav class="pager" aria-label="相邻章节"><a href="reference.html">← Luau 接口速查</a><a href="index.html">返回首页 →</a></nav></main>
-<aside><nav aria-label="本页目录"><b>本页内容</b><a href="#按现象排查">按现象排查</a><a href="#读懂第一条错误">读懂第一条错误</a><a href="#常用命令放在哪里输入">常用命令放在哪里输入</a><a href="#报告问题时带什么">报告问题时带什么</a></nav></aside></div>
+<aside><nav aria-label="本页目录"><b>本页内容</b><a href="#按现象排查">按现象排查</a><a href="#定位卡顿和绘制跳过">定位卡顿和绘制跳过</a><a href="#读懂第一条错误">读懂第一条错误</a><a href="#常用命令放在哪里输入">常用命令放在哪里输入</a><a href="#报告问题时带什么">报告问题时带什么</a></nav></aside></div>
 <footer><div><small>TeeWeave　/　Windows x64　·　DDNet 20.3　·　SDK ABI 1.0</small>
 <a href="#page-top">回到顶部 ↑</a></div></footer><dialog id="search" aria-label="搜索文档">
 <form method="dialog"><label for="query">搜索文档</label><button aria-label="关闭搜索">Esc</button></form>

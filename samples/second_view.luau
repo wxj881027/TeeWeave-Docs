@@ -1,5 +1,8 @@
 -- id=learn.view
 -- name=双视角练习
+-- category=开发示例
+-- description=在主画面中绘制另一个角色的视角。
+-- usage=连接分身，等两个角色进入地图并出生。
 
 weave.on("hud.draw", function(width, height)
     local active = weave.game.connection()

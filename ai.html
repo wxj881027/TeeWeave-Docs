@@ -68,6 +68,7 @@ F1 里带插件 ID 的第一条错误和行号是……
 </code></pre></div>
 <h2 id="5-发给朋友之前">5. 发给朋友之前</h2>
 <p>给文件一个稳定的 ID，标记版本，说明需要哪些依赖、权限和最低接口。写明在哪里打开参数、怎么禁用和恢复原版。重新在没有自己其他 Mod 的副本里试一次，找出没有声明的隐性依赖。</p>
+<p>让 AI 在代码开头写出 <code>description</code>、<code>usage</code>、<code>category</code> 和 <code>tags</code>，这样玩家在启用前就能搜索和阅读。用 <code>parameters</code> 列出可调项目，在运行时调用 <code>weave.options</code> 注册控件。只需要快捷键时，参考<a href="trust.html">按键示例</a>声明 <code>actions</code>，申请 <code>game.bind</code>，使用 <code>game.binding</code>，无需读取全部键盘事件。只有缺少就不能运行的权限才加入 <code>required</code>。</p>
 <p>如果一个需求要先由其他开发者提供服务，把服务的名称、签名、权限和示例也交给 AI。详见 <a href="sharing.html">共享服务和事件</a>。</p></article><nav class="pager" aria-label="相邻章节"><a href="options.html">← 给插件做参数面板</a><a href="sharing.html">让两个插件一起工作 →</a></nav></main>
 <aside><nav aria-label="本页目录"><b>本页内容</b><a href="#1-准备材料">1. 准备材料</a><a href="#2-可以直接复制的提示词">2. 可以直接复制的提示词</a><a href="#3-看懂-ai-的回答">3. 看懂 AI 的回答</a><a href="#4-快速试错">4. 快速试错</a><a href="#5-发给朋友之前">5. 发给朋友之前</a></nav></aside></div>
 <footer><div><small>TeeWeave　/　Windows x64　·　DDNet 20.3　·　SDK ABI 1.0</small>

@@ -1,6 +1,9 @@
 -- id=learn.notice
 -- requires=learn.threshold
 -- name=速度提醒
+-- category=开发示例
+-- description=超过设定速度时短暂显示提示。
+-- usage=先启用速度提醒服务，进入地图加速。
 
 local remaining = 0
 weave.on("learn.threshold.crossed", function(speed)
